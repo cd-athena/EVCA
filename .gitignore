@@ -9,3 +9,4 @@ __pycache__/
 validation/results/
 validation/__pycache__/*
 validation/gt_cache/*
+validation/benchmark_results/*

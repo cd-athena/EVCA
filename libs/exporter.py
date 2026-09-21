@@ -42,7 +42,8 @@ def export_features_to_csv(args: argparse.Namespace, file: str, out_frames: list
                            out_mvc: list = None, out_tcsad: list = None,
                            out_tcmc: list = None,
                            out_meanmv: list = None,
-                           out_intrafrac: list = None) -> str:
+                           out_intrafrac: list = None,
+                           out_tcmag: list = None) -> str:
     """
     Exports the computed features into a CSV file based on the selected method.
     Returns the path to the saved CSV file.
@@ -50,11 +51,13 @@ def export_features_to_csv(args: argparse.Namespace, file: str, out_frames: list
     if args.method == 'VCA':
         data = {'B': out_frames[0], 'E': out_frames[1], 'h': out_frames[2], 'h2': out_frames[3]}
     elif args.method == 'EVCA':
+        data = {'B': out_frames[0], 'SC': out_frames[1], 'TC': out_frames[2], 'TC2': out_frames[3]}
+        # TC_mag sits with the other DCT-domain temporal metrics, ahead of chroma and ME.
+        if out_tcmag is not None:
+            data['TC_mag'] = out_tcmag
         if args.chroma_complexity and out_frames_u and out_frames_v:
-            data = {'B': out_frames[0], 'SC': out_frames[1], 'TC': out_frames[2], 'TC2': out_frames[3],
-                    'SC_u': out_frames_u, 'SC_v': out_frames_v}
-        else:
-            data = {'B': out_frames[0], 'SC': out_frames[1], 'TC': out_frames[2], 'TC2': out_frames[3]}
+            data['SC_u'] = out_frames_u
+            data['SC_v'] = out_frames_v
 
     if args.colorfulness:
         data['Colorfulness'] = out_frames[4]

@@ -44,7 +44,17 @@ def temporal_feature_extraction(args: argparse.Namespace, start_frame, SC_blocks
         TC_blocks = h_evca.mean(dim=[2, 3])
         TC2_blocks = h2_evca.mean(dim=[2, 3])
 
-    return TC_blocks, TC2_blocks
+    # TC_mag differences coefficient magnitudes rather than signed coefficients, so it
+    # ignores sign flips: TC_mag <= TC, and the gap is exactly the sign-flip mass. Under
+    # VCA the per-block energy is already absolute, so the metric is degenerate.
+    TC_mag_blocks = None
+    if getattr(args, 'tc_mag', False) and args.method == 'EVCA':
+        mag_block = torch.abs(energy_block)
+        h_mag = torch.abs(mag_block[1 + int(bool(start_frame)):]
+                          - mag_block[int(bool(start_frame)):-1])
+        TC_mag_blocks = h_mag.mean(dim=[2, 3])
+
+    return TC_blocks, TC2_blocks, TC_mag_blocks
 
 def chroma_energy_extraction(args: argparse.Namespace,
                              U_DCTs: torch.Tensor,

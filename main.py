@@ -121,6 +121,10 @@ def build_parser() -> argparse.ArgumentParser:
                       help='"fast" runs the motion search only; "full" additionally '
                            'transforms the motion-compensated residual to produce TC_MC '
                            'and intra_frac, at roughly half the throughput')
+    feat.add_argument('--tc-mag', dest='tc_mag', action='store_true',
+                      help='also compute TC_mag, the difference of DCT coefficient '
+                           'magnitudes rather than the magnitude of their difference '
+                           '(EVCA only)')
 
     me = parser.add_argument_group(
         'motion estimation',
@@ -221,6 +225,11 @@ def main():
     input_list, success = check_existence(args)
     if not success:
         return 1
+
+    # Warn rather than fail: the run is still useful, it just has no TC_mag column.
+    if args.tc_mag and args.method != 'EVCA':
+        print(f'WARNING: --tc-mag is EVCA-only and is ignored with --method {args.method}; '
+              'no TC_mag column will be written.', file=sys.stderr)
 
     print(f'EVCA: Enhanced Video Complexity Analyzer v{__version__}')
     # torch is imported here, not at module scope, so --help and --version stay instant.

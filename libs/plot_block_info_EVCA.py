@@ -31,6 +31,8 @@ def plot_block_info_EVCA(args, number_of_frames):
     df_MV = pd.read_csv(f'{csv_base}_MV_blocks.csv') if is_me and os.path.exists(f'{csv_base}_MV_blocks.csv') else None
     df_TCMC = pd.read_csv(f'{csv_base}_TCMC_blocks.csv') if is_me and getattr(args, 'profile', 'fast') == 'full' and os.path.exists(f'{csv_base}_TCMC_blocks.csv') else None
 
+    df_TC_mag = pd.read_csv(f'{csv_base}_TC_mag_blocks.csv') if getattr(args, 'tc_mag', False) and os.path.exists(f'{csv_base}_TC_mag_blocks.csv') else None
+
     bytes_per_sample = 1 if args.bit_depth == 8 else 2
     np_dtype = np.uint8 if args.bit_depth == 8 else np.uint16
 
@@ -51,7 +53,9 @@ def plot_block_info_EVCA(args, number_of_frames):
             plot_items.append((df_SC[col_name].values.reshape(grid_h, grid_w), 'Spatial Complexity'))
         if df_TC is not None and col_name in df_TC.columns:
             plot_items.append((df_TC[col_name].values.reshape(grid_h, grid_w), 'Temporal Complexity'))
-            
+        if df_TC_mag is not None and col_name in df_TC_mag.columns:
+            plot_items.append((df_TC_mag[col_name].values.reshape(grid_h, grid_w), 'Temporal Complexity (mag)'))
+
         if df_SC_u is not None and col_name in df_SC_u.columns:
             plot_items.append((df_SC_u[col_name].values.reshape(grid_h, grid_w), 'Chroma SC (U)'))
         if df_SC_v is not None and col_name in df_SC_v.columns:

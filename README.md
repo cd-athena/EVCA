@@ -66,6 +66,7 @@ defaults and grouped by topic. The tables below mirror it.
 | `-cf`, `--colorfulness` | off | Hasler & Süsstrunk M³ colorfulness, computed natively on the chroma planes. |
 | `-me`, `--motion_estimation` | off | Block-based motion estimation; adds `MVC`, `TC_SAD`, `mean_mv_mag`. |
 | `--profile` | `fast` | `fast` keeps ME to the search itself. `full` additionally transforms the motion-compensated residual, adding `TC_MC` and `intra_frac` at real cost (~366 vs ~585 fps at 1080p). |
+| `--tc-mag` | off | Adds `TC_mag`, temporal complexity from DCT coefficient magnitudes; see [`TC` and `TC_mag`](#tc-and-tc_mag). EVCA only: with `-m VCA` or `-m SITI` it prints a warning and adds nothing. |
 
 ### Motion estimation
 
@@ -165,6 +166,7 @@ One row per analyzed frame. Frame 0 has no predecessor, so temporal metrics are 
 | `SC` / `E` | EVCA / VCA | Spatial complexity: weighted DCT energy per block, averaged. |
 | `TC` / `h` | EVCA / VCA | Temporal complexity against the previous frame. |
 | `TC2` / `h2` | EVCA / VCA | Temporal complexity against the frame before that. |
+| `TC_mag` | `--tc-mag` | Temporal complexity from coefficient magnitudes, against the previous frame. Always ≤ `TC`; see [`TC` and `TC_mag`](#tc-and-tc_mag). |
 | `SC_u`, `SC_v` | `-cc` | Chroma spatial complexity. |
 | `Colorfulness` | `-cf` | Hasler & Süsstrunk M³. |
 | `MVC` | `-me` | Motion-vector field complexity (Laplacian of the MV field). |
@@ -173,6 +175,16 @@ One row per analyzed frame. Frame 0 has no predecessor, so temporal metrics are 
 | `TC_MC` | `-me --profile full` | Weighted DCT energy of the motion-compensated residual, intra-gated. |
 | `intra_frac` | `-me --profile full` | Fraction of blocks where the intra gate bound. |
 | `SI`, `TI`, `TI2` | `-m SITI` | Spatial and temporal information (ITU-T P.910). |
+
+### `TC` and `TC_mag`
+
+With `E_f` a block's weighted DCT coefficients in frame *f*, and `mean` taken over the
+block's coefficients and then over the frame's blocks:
+
+```
+TC     = mean | E_f − E_{f−1} |        energy of the difference: the paper's Eq. 7
+TC_mag = mean | |E_f| − |E_{f−1}| |    difference of the energies
+```
 
 ## Validation
 

@@ -78,6 +78,9 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         # The intra side of the gate keeps SC's DC-zeroed convention.
         pooled_intra_weights = weight_dct(args, device, size=residual_bs)
 
+    # TC_mag is defined for EVCA only; under VCA the block energy is already absolute.
+    tc_mag = getattr(args, 'tc_mag', False) and args.method == 'EVCA'
+
     for file in input_list:
         number_of_frames = int(Path(file).stat().st_size // (width * height * pix_size))
         nframes = args.frames if args.frames != 0 else number_of_frames
@@ -102,11 +105,13 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         out_blocks_sad = []
         out_blocks_mv = []
         out_blocks_tcmc = []
-        
+        out_blocks_tcmag = []
+
         temporal_engine = None
         out_mvc = []
         out_tcsad = []
         out_tcmc = []
+        out_tcmag = []
         out_meanmv = []
         out_intrafrac = []
         
@@ -171,7 +176,7 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
             DTs = apply_luma_transform(args, Y_blocks, dwt_model=dwt)
 
             B_blocks, SC_blocks, energy = feature_extraction(args, DTs, actual_num_frames, device, cached_weights_dct)
-            TC_blocks, TC2_blocks = temporal_feature_extraction(args, f, SC_blocks, energy, last_SC, last_energy)
+            TC_blocks, TC2_blocks, TC_mag_blocks = temporal_feature_extraction(args, f, SC_blocks, energy, last_SC, last_energy)
 
             last_energy = energy[-2:]
             last_SC = SC_blocks[-2:]
@@ -304,11 +309,15 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
             SC_frame = SC_blocks.sum(dim=[1]) / blocks_per_frame
             TC_frame = TC_blocks.sum(dim=[1]) / blocks_per_frame
             TC2_frame = TC2_blocks.sum(dim=[1]) / blocks_per_frame
+            if tc_mag:
+                TC_mag_frame = TC_mag_blocks.sum(dim=[1]) / blocks_per_frame
 
             if f == 0:
                 zero = torch.zeros(1, device=TC_frame.device, dtype=TC_frame.dtype)
                 TC_frame = torch.cat([zero, TC_frame])
                 TC2_frame = torch.cat([zero, TC2_frame])
+                if tc_mag:
+                    TC_mag_frame = torch.cat([zero, TC_mag_frame])
                 if len(np.arange(0, steps, args.sample_rate)) > 1:
                     TC2_frame = torch.cat([zero, TC2_frame])
 
@@ -316,12 +325,16 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
             out_frames[1].append(SC_frame)
             out_frames[2].append(TC_frame)
             out_frames[3].append(TC2_frame)
+            if tc_mag:
+                out_tcmag.append(TC_mag_frame)
 
             out_blocks[0].extend(B_blocks)
             out_blocks[1].extend(SC_blocks)
             out_blocks[2].extend(TC_blocks)
             out_blocks[3].extend(TC2_blocks)
-            
+            if tc_mag and need_block_info:
+                out_blocks_tcmag.extend(TC_mag_blocks)
+
             if args.colorfulness:
                 out_frames[4].extend(colorfulness_batch)
 
@@ -341,6 +354,7 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         out_mvc = gather(out_mvc)
         out_tcsad = gather(out_tcsad)
         out_tcmc = gather(out_tcmc)
+        out_tcmag = gather(out_tcmag)
         out_meanmv = gather(out_meanmv)
         out_intrafrac = gather(out_intrafrac)
 
@@ -365,6 +379,10 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
                 if args.profile == 'full':
                     out_tcmc = (np.array(out_tcmc) / bit_scale).tolist()
 
+            # TC_mag must share TC's scale, or TC_mag <= TC breaks above 8 bit.
+            if tc_mag:
+                out_tcmag = (np.array(out_tcmag) / bit_scale).tolist()
+
         # Export CSV
         final_csv_path = export_features_to_csv(args, file, out_frames,
             out_frames_u=out_frames_u if args.chroma_complexity else None,
@@ -373,7 +391,8 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
             out_tcsad=out_tcsad if args.motion_estimation else None,
             out_tcmc=out_tcmc if (args.motion_estimation and args.profile == 'full') else None,
             out_meanmv=out_meanmv if args.motion_estimation else None,
-            out_intrafrac=out_intrafrac if (args.motion_estimation and args.profile == 'full') else None
+            out_intrafrac=out_intrafrac if (args.motion_estimation and args.profile == 'full') else None,
+            out_tcmag=out_tcmag if tc_mag else None
         )
         # Additional block plotting / metrics
         if args.block_info == 0 and args.plot_info == 1:
@@ -388,7 +407,8 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
                 SC_v=out_blocks_v if args.chroma_complexity else None,
                 sad_blocks=out_blocks_sad if args.motion_estimation else None,
                 mv_blocks=out_blocks_mv if args.motion_estimation else None,
-                tcmc_blocks=out_blocks_tcmc if (args.motion_estimation and args.profile == 'full') else None
+                tcmc_blocks=out_blocks_tcmc if (args.motion_estimation and args.profile == 'full') else None,
+                tcmag_blocks=out_blocks_tcmag if tc_mag else None
             )
 
         if args.plot_info:

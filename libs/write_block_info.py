@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 
-def write_block_info(args, B_blocks, SC_blocks, TC_blocks, TC2_blocks, number_of_frames, SC_u=None, SC_v=None, sad_blocks=None, mv_blocks=None, tcmc_blocks=None):
+def write_block_info(args, B_blocks, SC_blocks, TC_blocks, TC2_blocks, number_of_frames, SC_u=None, SC_v=None, sad_blocks=None, mv_blocks=None, tcmc_blocks=None, tcmag_blocks=None):
     directory, file_name = os.path.split(args.csv)
     directory = './csv' if directory == '' else directory
 
@@ -63,6 +63,25 @@ def write_block_info(args, B_blocks, SC_blocks, TC_blocks, TC2_blocks, number_of
             df_TC2_blocks[f'frame_{i:03d}'] = TC2_blocks[i - 2, :]
 
     df_TC2_blocks.to_csv(f'{directory}/{file_name[:-4]}_TC2_blocks.csv', index=False)
+
+    # ----------------- TC_mag_blocks -----------------
+    # Same one-frame offset as TC: frame_000 has no predecessor and is zero.
+    if tcmag_blocks is not None and len(tcmag_blocks) > 0:
+        tcmag_blocks = torch.cat(tcmag_blocks, dim=0)
+        tcmag_blocks = tcmag_blocks.view(len(np.arange(0, n_frames, args.sample_rate)) - 1, -1)
+
+        tcmag_blocks = tcmag_blocks.cpu().numpy()
+
+        df_tcmag_blocks = pd.DataFrame(
+            columns=[f'frame_{i:03d}' for i in range(0, len(np.arange(0, n_frames, args.sample_rate)))])
+
+        for i in range(0, len(np.arange(0, n_frames, args.sample_rate))):
+            if i == 0:
+                df_tcmag_blocks[f'frame_{i:03d}'] = np.zeros(tcmag_blocks.shape[1])
+            else:
+                df_tcmag_blocks[f'frame_{i:03d}'] = tcmag_blocks[i - 1, :]
+
+        df_tcmag_blocks.to_csv(f'{directory}/{file_name[:-4]}_TC_mag_blocks.csv', index=False)
 
     # ----------------- SC_u blocks -----------------
     if SC_u is not None:
