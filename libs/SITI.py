@@ -46,12 +46,12 @@ def SITI(args, input_list, device):
             del Mn_2, batch_frames
 
         SI = np.concatenate(SI_list)
-        TI = np.concatenate(TI_list)
-        TI_2 = np.concatenate(TI_2_list)
+        TI = np.concatenate(TI_list) if TI_list else np.zeros(0)
+        TI_2 = np.concatenate(TI_2_list) if TI_2_list else np.zeros(0)
 
-        TI = np.insert(TI, 0, 0)
-        TI_2 = np.insert(TI_2, 0, 0)
-        TI_2 = np.insert(TI_2, 0, 0)
+        # Frames without enough predecessors get 0 (clips shorter than 3 frames included).
+        TI = np.concatenate((np.zeros(num_frames - len(TI)), TI))
+        TI_2 = np.concatenate((np.zeros(num_frames - len(TI_2)), TI_2))
 
         df = pd.DataFrame({'SI': SI, 'TI': TI, 'TI2': TI_2})
         directory, file_name = os.path.split(args.csv)

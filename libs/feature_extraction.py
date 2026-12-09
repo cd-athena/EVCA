@@ -32,13 +32,18 @@ def temporal_feature_extraction(args: argparse.Namespace, start_frame, SC_blocks
     spatial_block = torch.cat((last_SC, SC_blocks), 0)
     energy_block = torch.cat((last_energy, energy), 0)
 
+    # Only frames of the current GOP get a value; frames without a predecessor get none.
+    n_last = last_SC.shape[0]
+    s1 = max(n_last, 1)
+    s2 = max(n_last, 2)
+
     ######## Temporal Complexity of Blocks
     if args.method == 'VCA':
-        TC_blocks = torch.abs(spatial_block[1 + int(bool(start_frame)):] - spatial_block[int(bool(start_frame)):-1])
-        TC2_blocks = torch.abs(spatial_block[2:] - spatial_block[:-2])
+        TC_blocks = torch.abs(spatial_block[s1:] - spatial_block[s1 - 1:-1])
+        TC2_blocks = torch.abs(spatial_block[s2:] - spatial_block[s2 - 2:-2])
     elif args.method == 'EVCA':
-        h_evca = torch.abs(energy_block[1 + int(bool(start_frame)):] - energy_block[int(bool(start_frame)):-1])
-        h2_evca = torch.abs(energy_block[2:] - energy_block[:-2])
+        h_evca = torch.abs(energy_block[s1:] - energy_block[s1 - 1:-1])
+        h2_evca = torch.abs(energy_block[s2:] - energy_block[s2 - 2:-2])
         TC_blocks = h_evca.mean(dim=[2, 3]) / (args.block_size * args.block_size)
         TC2_blocks = h2_evca.mean(dim=[2, 3]) / (args.block_size * args.block_size)
 

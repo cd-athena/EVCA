@@ -35,6 +35,7 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         number_of_frames = int(Path(file).stat().st_size // (width * height * pix_size))
         nframes = min(args.frames, number_of_frames) if args.frames != 0 else number_of_frames
         steps = min(args.gopsize, nframes)
+        steps = -(-steps // args.sample_rate) * args.sample_rate
         args.input = file
         stream = open(args.input, 'rb')
 
@@ -60,8 +61,8 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
             B_blocks, SC_blocks, energy = feature_extraction(args, DTs, min(nframes - f, steps), device)
             TC_blocks, TC2_blocks = temporal_feature_extraction(args, f, SC_blocks, energy, last_SC, last_energy)
 
-            last_energy = energy[-2:]
-            last_SC = SC_blocks[-2:]
+            last_energy = torch.cat((last_energy, energy), 0)[-2:]
+            last_SC = torch.cat((last_SC, SC_blocks), 0)[-2:]
 
             B_frame = B_blocks.mean(dim=1)
 
@@ -73,11 +74,8 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
             SC_frame = SC_frame.cpu().numpy().ravel()
             TC_frame = TC_frame.cpu().numpy().ravel()
             TC2_frame = TC2_frame.cpu().numpy().ravel()
-            if f == 0:
-                TC_frame = np.insert(TC_frame, 0, 0)
-                TC2_frame = np.insert(TC2_frame, 0, 0)
-                if len(np.arange(0, steps, args.sample_rate)) > 1:
-                    TC2_frame = np.insert(TC2_frame, 0, 0)
+            TC_frame = np.concatenate((np.zeros(len(B_frame) - len(TC_frame)), TC_frame))
+            TC2_frame = np.concatenate((np.zeros(len(B_frame) - len(TC2_frame)), TC2_frame))
 
             out_frames[0].extend(B_frame)
             out_frames[1].extend(SC_frame)

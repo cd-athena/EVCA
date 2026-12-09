@@ -20,7 +20,7 @@ def plot_info_SITI(args, frames, SI, TI, TI_2):
         axes[1].axis('off')  # Turn off axis
 
         if frame == 0:
-            image3 = TI[frame].cpu() * 0
+            image3 = frames[frame].cpu() * 0
         else:
             image3 = TI[frame - 1].cpu()
         axes[2].imshow(image3, cmap='gray')
@@ -28,7 +28,7 @@ def plot_info_SITI(args, frames, SI, TI, TI_2):
         axes[2].axis('off')  # Turn off axis
 
         if frame == 0 or frame == 1:
-            image4 = TI_2[0].cpu() * 0
+            image4 = frames[frame].cpu() * 0
         else:
             image4 = TI_2[frame - 2].cpu()
         axes[3].imshow(image4, cmap='gray')
