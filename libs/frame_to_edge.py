@@ -4,6 +4,7 @@ import numpy as np
 import torch
 
 from libs.edge_detection import edge_detection
+from libs.yuv import bit_depth, read_luma
 
 
 def frame_to_edge(args: argparse.Namespace, device) -> torch.Tensor:
@@ -14,12 +15,8 @@ def frame_to_edge(args: argparse.Namespace, device) -> torch.Tensor:
     frames = []
 
     for frame in frms:
-        if args.pix_fmt == 'yuv420':
-            stream.seek(int(frame) * width * height * 3 // 2)
-        elif args.pix_fmt == 'yuv444':
-            stream.seek(int(frame) * width * height * 3)
-        Y = np.fromfile(stream, dtype=np.uint8, count=width * height).reshape(height, width)
-        Y = torch.from_numpy(Y[:height // args.block_size * args.block_size, :width // args.block_size * args.block_size]).to(device).float()
+        Y = read_luma(stream, frame, width, height, args.pix_fmt).astype(np.float32) / 2 ** (bit_depth(args.pix_fmt) - 8)
+        Y = torch.from_numpy(Y[:height // args.block_size * args.block_size, :width // args.block_size * args.block_size]).to(device)
         frames.append(Y)
     frames = torch.cat(frames, dim=0)
     frames = frames.view(len(np.arange(0, args.frames, args.sample_rate)), height // args.block_size * args.block_size,

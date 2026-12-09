@@ -3,6 +3,8 @@ import argparse
 import numpy as np
 import torch
 
+from libs.yuv import read_luma
+
 
 def frame_to_block(args: argparse.Namespace, stream, start, end, device) -> torch.Tensor:
     width = int(args.resolution.split('x')[0])
@@ -11,11 +13,7 @@ def frame_to_block(args: argparse.Namespace, stream, start, end, device) -> torc
     blocks = []
 
     for frame in frames:
-        if args.pix_fmt == 'yuv420':
-            stream.seek(int(frame) * int(width) * int(height) * 3 // 2)
-        elif args.pix_fmt == 'yuv444':
-            stream.seek(int(frame) * int(width) * int(height) * 3)
-        Y = np.fromfile(stream, dtype=np.uint8, count=width * height).reshape(height, width)
+        Y = read_luma(stream, frame, width, height, args.pix_fmt).astype(np.int32)
         Y = torch.from_numpy(
             Y[:height // args.block_size * args.block_size, :width // args.block_size * args.block_size]).to(device)
         b = Y.unfold(0, args.block_size, args.block_size).unfold(1, args.block_size, args.block_size)

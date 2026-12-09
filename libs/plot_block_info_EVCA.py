@@ -4,6 +4,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from libs.yuv import read_luma
+
 
 def plot_block_info_EVCA(args, number_of_frames):
     if not os.path.exists('png/'):
@@ -19,11 +21,7 @@ def plot_block_info_EVCA(args, number_of_frames):
     for idx, frame in enumerate(frames):
         fig, axes = plt.subplots(1, 4, figsize=(12, 5))
 
-        if args.pix_fmt == 'yuv420':
-            stream.seek(int(frame) * int(width) * int(height) * 3 // 2)
-        elif args.pix_fmt == 'yuv444':
-            stream.seek(int(frame) * int(width) * int(height) * 3)
-        Y = np.fromfile(stream, dtype=np.uint8, count=width * height).reshape(height, width)
+        Y = read_luma(stream, frame, width, height, args.pix_fmt)
         image1 = Y
 
         df = pd.read_csv(f'{args.csv[:-4]}_B_blocks.csv')

@@ -33,7 +33,7 @@ def print_custom_help():
     print("-f /--frames              Maximum number of frames for features extraction. 0 for all frames.")
     print("-g /--gopsize             The number of frames that is processed simultaneously. "
           "Default is 32 and should be greater equal 2.")
-    print("-p /--pix_fmt             yuv format. Default is yuv420. [yuv420, yuv444] ")
+    print("-p /--pix_fmt             yuv format. Default is yuv420. [yuv420, yuv444, yuv420p10le, yuv444p10le] ")
     print("-s /--sample_rate         Frame subsampling. Default is 1 ")
     print("-c /--csv                 Name of csv to write features. Default is ./csv/test.csv")
     print("-bi/--block_info          Write block level features into a csv. Default is disabled")
@@ -73,6 +73,7 @@ def main():
         import torch
         from libs.EVCA import EVCA
         from libs.SITI import SITI
+        from libs.yuv import PIX_FMTS
         # Your main script logic goes here
         print("EVCA: Enhanced Video Complexity Analyzer v1.0.")
 
@@ -80,6 +81,8 @@ def main():
         input_list, success = check_existence(args)
         if args.method not in ('EVCA', 'VCA', 'SITI'):
             print('Unsupported method.')
+        elif args.pix_fmt not in PIX_FMTS:
+            print(f'Unsupported pix_fmt. Supported: {", ".join(PIX_FMTS)}')
         elif success:
             print("Start to extract features...")
             device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')

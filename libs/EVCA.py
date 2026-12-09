@@ -13,6 +13,7 @@ from libs.feature_extraction import feature_extraction, temporal_feature_extract
 from libs.frame_to_block import frame_to_block
 from libs.plot_block_info_EVCA import plot_block_info_EVCA
 from libs.write_block_info import write_block_info
+from libs.yuv import bit_depth, count_frames
 
 DCT_B_FUNCS = {8: dct_b.dct_8_2d, 16: dct_b.dct_16_2d, 32: dct_b.dct_32_2d}
 
@@ -21,18 +22,15 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
     width = int(args.resolution.split('x')[0])
     height = int(args.resolution.split('x')[1])
 
-    pix_size = 1.5
-    if args.pix_fmt == 'yuv420':
-        pix_size = 1.5
-    elif args.pix_fmt == 'yuv444':
-        pix_size = 3
+    depth = bit_depth(args.pix_fmt)
+    scale = 2 ** (depth - 8)  # features are reported on the 8-bit scale for every bit depth
 
     if args.transform == 'DCT_B' and args.block_size not in DCT_B_FUNCS:
         raise ValueError(f'DCT_B transform supports block sizes {sorted(DCT_B_FUNCS)}, got {args.block_size}.')
     dwt = DWTForward().to(device) if args.transform == 'DWT' else None
 
     for file in input_list:
-        number_of_frames = int(Path(file).stat().st_size // (width * height * pix_size))
+        number_of_frames = count_frames(file, width, height, args.pix_fmt)
         nframes = min(args.frames, number_of_frames) if args.frames != 0 else number_of_frames
         steps = min(args.gopsize, nframes)
         steps = -(-steps // args.sample_rate) * args.sample_rate
@@ -48,15 +46,15 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         for f in range(0, nframes, steps):
             blocks = frame_to_block(args, stream, f, min(nframes, f + steps), device)
             if args.transform == 'DWT':
-                yl, yh = dwt(blocks.unsqueeze(1).float())
+                yl, yh = dwt(blocks.unsqueeze(1).float() / scale)
                 yh = yh[0]
                 top_row = torch.cat((yl, yh[:, :, 0, :, :]), dim=3)
                 bottom_row = torch.cat((yh[:, :, 1, :, :], yh[:, :, 2, :, :]), dim=3)
                 DTs = torch.cat((top_row, bottom_row), dim=2)
             elif args.transform == 'DCT_B':
-                DTs = DCT_B_FUNCS[args.block_size](blocks.type(torch.int32))
+                DTs = DCT_B_FUNCS[args.block_size](blocks.type(torch.int32), depth)
             else:
-                DTs = dct.dct_2d(blocks)
+                DTs = dct.dct_2d(blocks.float() / scale)
 
             B_blocks, SC_blocks, energy = feature_extraction(args, DTs, min(nframes - f, steps), device)
             TC_blocks, TC2_blocks = temporal_feature_extraction(args, f, SC_blocks, energy, last_SC, last_energy)

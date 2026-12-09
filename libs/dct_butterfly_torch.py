@@ -96,9 +96,9 @@ g_t8 = torch.tensor([64, 64, 64, 64, 64, 64, 64, 64,
                      18, -50, 75, -89, 89, -75, 50, -18], dtype=torch.int32, device=device)
 
 
-def dct_8_2d(src):
+def dct_8_2d(src, bit_depth=8):
     src = src.view(src.size(0), -1)
-    row_dct = dct_8(src, 2)
+    row_dct = dct_8(src, 2 + bit_depth - 8)
     col_dct = dct_8(row_dct, 9)
     return col_dct.view(src.size(0), 8, 8).float()
 
@@ -150,9 +150,9 @@ def dct_8(src, shift):
     return dst
 
 
-def dct_16_2d(src):
+def dct_16_2d(src, bit_depth=8):
     src = src.view(src.size(0), -1)
-    row_dct = dct_16(src, 3)
+    row_dct = dct_16(src, 3 + bit_depth - 8)
     col_dct = dct_16(row_dct, 10)
     return col_dct.view(src.size(0), 16, 16).float()
 
@@ -211,9 +211,9 @@ def dct_16(src, shift):
     return dst
 
 
-def dct_32_2d(src):
+def dct_32_2d(src, bit_depth=8):
     src = src.view(src.size(0), -1)
-    row_dct = dct_32(src, 4)
+    row_dct = dct_32(src, 4 + bit_depth - 8)
     col_dct = dct_32(row_dct, 11)
     return col_dct.view(src.size(0), 32, 32).float()
 
