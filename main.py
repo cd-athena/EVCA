@@ -11,7 +11,7 @@ def check_existence(input_args):
     files_list = []
     if input_args.dir:
         from libs.yuv import VIDEO_EXTENSIONS
-        files_list = sorted(str(p) for p in Path(input_args.dir).glob('*') if p.suffix.lower() in VIDEO_EXTENSIONS)
+        files_list = sorted(str(p) for p in Path(input_args.dir).glob('*') if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS)
     elif input_args.input and Path(input_args.input).is_file():
         files_list = [input_args.input]
 

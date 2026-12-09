@@ -1,6 +1,7 @@
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -146,9 +147,15 @@ class FFmpegReader:
         vf = 'extractplanes=y'
         if not (src_fmt.startswith('yuv') or src_fmt.startswith('gray')):
             vf = f"format={'yuv444p' if self.pix_fmt == 'gray' else 'yuv444p' + self.pix_fmt[4:]},{vf}"
+        # Every decoded frame exactly once: passthrough stops ffmpeg from duplicating or dropping frames to
+        # force a constant frame rate (variable-frame-rate sources), and setpts=N keeps timestamps strictly
+        # increasing so the rawvideo muxer never complains.
+        vf += ',setpts=N'
         cmd = [_require('ffmpeg'), '-v', 'error', '-nostdin', '-i', self.path, '-map', '0:v:0', '-vf', vf,
-               '-f', 'rawvideo', '-pix_fmt', self.pix_fmt, '-']
-        self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+               '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', self.pix_fmt, '-']
+        # stderr goes to a file, not a pipe, so a chatty ffmpeg can never block on a full pipe.
+        self.errlog = tempfile.TemporaryFile()
+        self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=self.errlog,
                                      bufsize=self.frame_size * 2)
         self.pos = 0
 
@@ -159,7 +166,9 @@ class FFmpegReader:
         while True:
             data = self.proc.stdout.read(self.frame_size)
             if len(data) != self.frame_size:
-                err = self.proc.stderr.read().decode(errors='replace').strip()
+                self.proc.wait()
+                self.errlog.seek(0)
+                err = self.errlog.read().decode(errors='replace').strip()
                 raise InputError(f'Could not decode frame {self.pos} of {self.path}. {err}')
             self.pos += 1
             if self.pos - 1 == frame:
@@ -168,7 +177,7 @@ class FFmpegReader:
     def close(self):
         if self.proc is not None:
             self.proc.stdout.close()
-            self.proc.stderr.close()
+            self.errlog.close()
             self.proc.kill()
             self.proc.wait()
             self.proc = None
