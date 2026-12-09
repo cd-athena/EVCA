@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVCA — Enhanced Video Complexity Analyzer</title>
+<meta name="description" content="EVCA is an open-source, GPU-ready video complexity analyzer that unifies VCA and SI/TI features: brightness, spatial and temporal complexity per block and per frame.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f8fb; --bg-2:#ffffff; --bg-3:#eef1f7; --fg:#0e1424; --fg-2:#3d4760; --fg-3:#6b7590;
+  --line:#dde2ec; --accent:#3b5bfd; --accent-2:#0fb5a6; --accent-soft:rgba(59,91,253,.10);
+  --code-bg:#0f1528; --code-fg:#e6eaf5; --shadow:0 1px 2px rgba(14,20,36,.06),0 8px 24px rgba(14,20,36,.06);
+  --radius:14px; --maxw:1120px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a0e1a; --bg-2:#111729; --bg-3:#172036; --fg:#eef1f8; --fg-2:#b5bdd3; --fg-3:#8690ab;
+    --line:#232d47; --accent:#7b93ff; --accent-2:#2fd4c4; --accent-soft:rgba(123,147,255,.14);
+    --code-bg:#070a14; --code-fg:#e6eaf5; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a0e1a; --bg-2:#111729; --bg-3:#172036; --fg:#eef1f8; --fg-2:#b5bdd3; --fg-3:#8690ab;
+  --line:#232d47; --accent:#7b93ff; --accent-2:#2fd4c4; --accent-soft:rgba(123,147,255,.14);
+  --code-bg:#070a14; --code-fg:#e6eaf5; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+.grid4>*,.methods>*,.demo>*,.views>*,.steps>*,.examples>*,.formats>*{min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+@media (max-width:600px){.wrap{padding:0 16px}}
+
+/* nav */
+header.nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;color:var(--fg);font-size:18px}
+.brand:hover{text-decoration:none}
+.logo{width:28px;height:28px;border-radius:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:4px;background:var(--fg)}
+.logo i{border-radius:2px;background:var(--bg)} .logo i:nth-child(2),.logo i:nth-child(4){background:var(--accent)} .logo i:nth-child(6),.logo i:nth-child(8){background:var(--accent-2)}
+.nav ul{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0}
+.nav ul a{color:var(--fg-2);padding:6px 10px;border-radius:8px;font-size:14px;font-weight:500}
+.nav ul a:hover{background:var(--bg-3);color:var(--fg);text-decoration:none}
+.icon-btn{border:1px solid var(--line);background:var(--bg-2);color:var(--fg-2);width:36px;height:36px;border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover{color:var(--fg)}
+@media (max-width:820px){.nav ul{display:none}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:88px 0 56px}
+.hero-bg{position:absolute;inset:0;z-index:0;opacity:.55;pointer-events:none;mask-image:linear-gradient(to bottom,#000 30%,transparent)}
+.hero .wrap{position:relative;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:6px 12px;border-radius:999px}
+.hero h1{font-size:clamp(38px,6vw,68px);line-height:1.04;letter-spacing:-.035em;margin:18px 0 18px;font-weight:800;max-width:900px}
+.grad{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{font-size:clamp(17px,2vw,20px);color:var(--fg-2);max-width:720px;margin:0 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid var(--line);background:var(--bg-2);color:var(--fg);cursor:pointer}
+.btn:hover{text-decoration:none;border-color:var(--fg-3)}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.primary:hover{opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:56px}
+.stat{background:var(--bg-2);padding:18px 20px}
+.stat b{display:block;font-size:22px;letter-spacing:-.02em}
+.stat span{color:var(--fg-3);font-size:14px}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+section{padding:72px 0;border-top:1px solid var(--line)}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.03em;line-height:1.15;margin:8px 0 14px}
+.sub{color:var(--fg-2);max-width:720px;margin:0 0 36px}
+
+/* features */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media (max-width:980px){.grid4{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.grid4{grid-template-columns:1fr}}
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.feat .sym{font:600 26px/1 "JetBrains Mono",monospace;color:var(--accent);margin-bottom:12px}
+.feat:nth-child(3) .sym,.feat:nth-child(4) .sym{color:var(--accent-2)}
+.feat h3{margin:0 0 6px;font-size:17px}
+.feat p{margin:0 0 14px;color:var(--fg-2);font-size:14.5px}
+.formula{font:13px/1.5 "JetBrains Mono",monospace;background:var(--bg-3);border-radius:10px;padding:10px 12px;color:var(--fg);overflow-x:auto;white-space:nowrap}
+.chroma{margin-top:16px}
+.chroma-head{display:flex;gap:18px;align-items:flex-start}
+.chroma-head .sym{font:600 24px/1 "JetBrains Mono",monospace;color:var(--accent-2);padding-top:2px;white-space:nowrap}
+.chroma-head h3{margin:0 0 6px;font-size:17px}
+.chroma-head p{margin:0;color:var(--fg-2);font-size:14.5px}
+.chroma-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.chroma-grid>*{min-width:0}
+.chroma-grid b{display:block;font:500 13.5px "JetBrains Mono",monospace;margin-bottom:4px}
+.chroma-grid span{display:block;color:var(--fg-2);font-size:14px;margin-bottom:10px}
+@media (max-width:760px){.chroma-grid{grid-template-columns:1fr}.chroma-head{flex-direction:column;gap:10px}}
+.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+@media (max-width:860px){.methods{grid-template-columns:1fr}}
+.method h3{margin:0 0 4px;display:flex;align-items:center;gap:10px}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);letter-spacing:.03em}
+.method p{margin:0;color:var(--fg-2);font-size:14.5px}
+.method code{font-size:13px;background:var(--bg-3);padding:1px 6px;border-radius:5px}
+
+/* pipeline */
+.pipe{width:100%;height:auto;display:block}
+.pipe .box{fill:var(--bg-2);stroke:var(--line)}
+.pipe .t{fill:var(--fg);font:600 14px Inter,sans-serif}
+.pipe .s{fill:var(--fg-3);font:12px Inter,sans-serif}
+.pipe .arrow{stroke:var(--fg-3);stroke-width:1.5;fill:none;marker-end:url(#ah)}
+.pipe .acc{fill:var(--accent)} .pipe .acc2{fill:var(--accent-2)}
+.pipe-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-2);padding:18px}
+.pipe-scroll svg{min-width:860px}
+
+/* demo */
+.demo{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+@media (max-width:900px){.demo{grid-template-columns:1fr}}
+.panel{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.panel h3{margin:0 0 4px;font-size:16px}
+.panel p.hint{margin:0 0 16px;color:var(--fg-3);font-size:13.5px}
+.drop{display:block;border:1.5px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--fg-3);font-size:14px;cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.drop input{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--bg-2);color:var(--fg-2);padding:8px 12px;font:600 13px Inter,sans-serif;cursor:pointer}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.small-btn{border:1px solid var(--line);background:var(--bg-2);color:var(--fg);padding:8px 12px;border-radius:10px;font:600 13px Inter,sans-serif;cursor:pointer}
+.small-btn:hover{border-color:var(--fg-3)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.kv span{color:var(--fg-3)} .kv b{font-family:"JetBrains Mono",monospace;font-weight:500}
+.views{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media (max-width:560px){.views{grid-template-columns:1fr}}
+.view{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.view canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:var(--bg-3)}
+.view .cap{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:13.5px;font-weight:600}
+.view .cap small{color:var(--fg-3);font-weight:500}
+.legend{height:8px;width:90px;border-radius:4px;background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)}
+.chart{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px 6px;margin-top:14px;display:none}
+.chart svg{width:100%;height:220px;display:block}
+.chart .ax{stroke:var(--line)} .chart .lbl{fill:var(--fg-3);font:11px Inter,sans-serif}
+.chart-legend{display:flex;gap:16px;font-size:13px;color:var(--fg-2);padding:0 6px 8px}
+.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.status{font-size:13px;color:var(--fg-3);min-height:20px;margin-top:10px}
+
+/* code */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:900px){.steps{grid-template-columns:1fr}}
+.step .n{width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:14px;margin-bottom:10px}
+.step h3{margin:0 0 10px;font-size:16px}
+.code{position:relative;background:var(--code-bg);color:var(--code-fg);border-radius:12px;padding:14px 16px;max-width:100%;font:13px/1.65 "JetBrains Mono",monospace;overflow-x:auto;white-space:pre;margin:0}
+.code .c{color:#7d8bb0} .code .k{color:#8fb4ff} .code .s{color:#7ee0c3}
+.code:has(.copy){padding-top:40px}
+.copy{position:absolute;top:8px;right:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#c9d1e8;border-radius:8px;font:600 12px Inter,sans-serif;padding:4px 9px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.14)}
+.examples{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:900px){.examples{grid-template-columns:1fr}}
+.examples h4{margin:0 0 8px;font-size:14px;color:var(--fg-2);font-weight:600}
+
+/* table */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-2)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-3);background:var(--bg-3)}
+tr:last-child td{border-bottom:0}
+td code{font-size:13px;background:var(--bg-3);padding:1px 6px;border-radius:5px;white-space:nowrap}
+td:nth-child(3){color:var(--fg-3);white-space:nowrap}
+
+.formats{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.formats{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font:12.5px "JetBrains Mono",monospace;padding:4px 9px;border-radius:7px;background:var(--bg-3);color:var(--fg-2)}
+
+footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--fg-3);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>EVCA</a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#demo">Live demo</a></li>
+      <li><a href="#start">Get started</a></li>
+      <li><a href="#cli">Options</a></li>
+      <li><a href="#cite">Cite</a></li>
+    </ul>
+    <button class="icon-btn" id="theme" aria-label="Toggle color theme" title="Toggle theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <a class="icon-btn" href="https://github.com/cd-athena/EVCA" aria-label="GitHub repository" title="GitHub">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>
+    </a>
+  </div>
+</header>
+
+<main id="top">
+<div class="hero">
+  <canvas class="hero-bg" id="heroBg" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <span class="pill">ACM MMSys ’24 · Open source</span>
+    <h1>Measure how hard a video is to encode, <span class="grad">block by block.</span></h1>
+    <p class="lead">EVCA, the Enhanced Video Complexity Analyzer, extracts brightness, spatial and temporal complexity of luma and chroma from raw or compressed video in one GPU-ready Python tool. It unifies VCA and SI/TI and gives you per-frame and per-block features for encoding ladders, rate control and dataset analysis.</p>
+    <div class="cta">
+      <a class="btn primary" href="#start">Get started</a>
+      <a class="btn" href="#demo">Try it in your browser</a>
+      <a class="btn" href="https://github.com/cd-athena/EVCA">View on GitHub</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>3 methods</b><span>EVCA · VCA · SI/TI</span></div>
+      <div class="stat"><b>3 transforms</b><span>DCT · DWT · integer DCT</span></div>
+      <div class="stat"><b>8 / 10-bit</b><span>raw YUV or any ffmpeg input</span></div>
+      <div class="stat"><b>Y, U and V</b><span>luma + chroma, CPU or CUDA</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">What it measures</div>
+    <h2>Luma features for every block, chroma for every frame</h2>
+    <p class="sub">Each luma frame is split into <i>w</i>×<i>w</i> blocks (32 by default) and transformed. A perceptually motivated weight matrix <i>W</i> emphasises the frequencies that matter for coding, and frame values are the mean over all blocks.</p>
+    <div class="grid4">
+      <div class="card feat"><div class="sym">B</div><h3>Brightness</h3><p>Average luminance of each block, taken from the DC coefficient.</p><div class="formula">B = D(0,0) / (W·H)</div></div>
+      <div class="card feat"><div class="sym">SC</div><h3>Spatial complexity</h3><p>Weighted energy of the block's transform coefficients: texture and detail.</p><div class="formula">SC = Σ|W⊙D| / w⁴</div></div>
+      <div class="card feat"><div class="sym">TC</div><h3>Temporal complexity</h3><p>Change of the weighted coefficients from the previous frame, coefficient by coefficient.</p><div class="formula">TC = Σ| |W⊙Dₜ| − |W⊙Dₜ₋₁| | / w⁴</div></div>
+      <div class="card feat"><div class="sym">TC₂</div><h3>Two-frame TC</h3><p>The same measure against the frame two steps back, capturing slower motion.</p><div class="formula">TC₂ = Σ| |W⊙Dₜ| − |W⊙Dₜ₋₂| | / w⁴</div></div>
+    </div>
+    <div class="card chroma">
+      <div class="chroma-head"><div class="sym">U·V</div><div><h3>Chroma complexity</h3><p>Colour detail and colour change, measured on each chroma plane's own grid (4:2:0, 4:2:2, 4:4:4 and more), in 8-bit units. Added to every method's per-frame CSV.</p></div></div>
+      <div class="chroma-grid">
+        <div><b>ChromaSC_U, ChromaSC_V</b><span>Mean absolute difference between horizontally and vertically adjacent samples</span><div class="formula">mean |Pₓ₊₁ − Pₓ| over both directions</div></div>
+        <div><b>ChromaTC_U, ChromaTC_V</b><span>Mean absolute change from the previous analysed frame; 0 for the first frame</span><div class="formula">mean |Pₜ − Pₜ₋₁|</div></div>
+      </div>
+    </div>
+    <div class="methods">
+      <div class="card method"><h3>EVCA <span class="tag">DEFAULT</span></h3><p>Coefficient-wise temporal complexity, which is more robust than comparing block energies. Outputs <code>B, SC, TC, TC2</code> + chroma.</p></div>
+      <div class="card method"><h3>VCA</h3><p>The original definition: TC is the absolute change in block energy between frames. Outputs <code>B, E, h, h2</code> + chroma.</p></div>
+      <div class="card method"><h3>SI / TI</h3><p>ITU-T P.910-style: SI is the std of the Sobel magnitude, TI the std of frame differences. Outputs <code>SI, TI, TI2</code> + chroma.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>From frames to features in one pass</h2>
+    <p class="sub">Frames are processed in GOP-sized batches on the GPU when one is available. Temporal features carry state across batches, so the result does not depend on the batch size.</p>
+    <div class="pipe-scroll">
+      <svg class="pipe" viewBox="0 0 1040 200" role="img" aria-label="EVCA pipeline: decode the Y, U and V planes, split into blocks, transform, weight, aggregate per block and per frame">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" style="color:var(--fg-3)"/></marker></defs>
+        <g>
+          <rect class="box" x="10" y="40" width="160" height="120" rx="12"/>
+          <rect class="acc" x="30" y="62" width="34" height="24" rx="3" opacity=".25"/><rect class="acc" x="40" y="70" width="34" height="24" rx="3" opacity=".45"/><rect class="acc" x="50" y="78" width="34" height="24" rx="3"/>
+          <text class="t" x="30" y="128">Decode Y, U, V</text><text class="s" x="30" y="146">.yuv · mp4 · mkv · y4m</text>
+        </g>
+        <path class="arrow" d="M175 100h35"/>
+        <g>
+          <rect class="box" x="215" y="40" width="160" height="120" rx="12"/>
+          <g transform="translate(235,58)"><rect width="52" height="44" rx="3" fill="none" stroke="var(--fg-3)"/><path d="M13 0v44M26 0v44M39 0v44M0 11h52M0 22h52M0 33h52" stroke="var(--fg-3)" stroke-width=".8"/><rect class="acc2" x="26" y="11" width="13" height="11"/></g>
+          <text class="t" x="235" y="128">Split into blocks</text><text class="s" x="235" y="146">w × w, default 32</text>
+        </g>
+        <path class="arrow" d="M380 100h35"/>
+        <g>
+          <rect class="box" x="420" y="40" width="160" height="120" rx="12"/>
+          <g transform="translate(440,58)"><rect width="44" height="44" rx="3" fill="var(--bg-3)"/><rect class="acc" width="8" height="8"/><rect class="acc" x="8" width="8" height="8" opacity=".6"/><rect class="acc" y="8" width="8" height="8" opacity=".6"/><rect class="acc" x="8" y="8" width="8" height="8" opacity=".35"/></g>
+          <text class="t" x="440" y="128">Transform</text><text class="s" x="440" y="146">DCT · DWT · integer DCT</text>
+        </g>
+        <path class="arrow" d="M585 100h35"/>
+        <g>
+          <rect class="box" x="625" y="40" width="180" height="120" rx="12"/>
+          <text class="t" x="645" y="80" style="font-family:'JetBrains Mono',monospace">|W ⊙ D|</text>
+          <text class="t" x="645" y="128">Weight &amp; compare</text><text class="s" x="645" y="146">energy, with t−1 and t−2</text>
+        </g>
+        <path class="arrow" d="M810 100h35"/>
+        <g>
+          <rect class="box" x="850" y="40" width="180" height="120" rx="12"/>
+          <text class="s" x="870" y="66" style="font-family:'JetBrains Mono',monospace">B, SC, TC, TC2</text>
+          <path d="M870 90l22-10 22 6 22-14 22 8 22-4" fill="none" stroke="var(--accent-2)" stroke-width="2"/>
+          <text class="t" x="870" y="128">CSV per frame</text><text class="s" x="870" y="146">+ per-block CSVs &amp; plots</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="eyebrow">Live demo</div>
+    <h2>See complexity maps in your browser</h2>
+    <p class="sub">This runs EVCA's 32×32 luma DCT and weight matrix in JavaScript, on your device: nothing is uploaded. Load an image to get brightness and spatial complexity maps. Add a second frame, or a short video, to see temporal complexity.</p>
+    <div class="demo">
+      <div class="panel">
+        <h3>Input</h3>
+        <p class="hint">Images or a short video. Large inputs are scaled to 960 px wide.</p>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="image/*,video/*" multiple>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="display:block;margin:0 auto 6px"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          Drop 1–2 images or a video,<br>or click to choose
+        </label>
+        <div class="row">
+          <button class="small-btn" id="sample">Load sample frames</button>
+        </div>
+        <div class="row" aria-label="Map to show">
+          <div class="seg" id="mapSel">
+            <button data-m="B">B</button><button data-m="SC" class="on">SC</button><button data-m="TC">TC</button>
+          </div>
+          <div class="seg" id="ovSel" title="Overlay heatmap on the frame">
+            <button data-o="0" class="on">Map</button><button data-o="1">Overlay</button>
+          </div>
+        </div>
+        <div class="kv" id="kv">
+          <span>Resolution</span><b id="kRes">–</b>
+          <span>Blocks</span><b id="kBlk">–</b>
+          <span>Mean B</span><b id="kB">–</b>
+          <span>Mean SC</span><b id="kSC">–</b>
+          <span>Mean TC</span><b id="kTC">–</b>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+      <div>
+        <div class="views">
+          <div class="view"><canvas id="cFrame" width="960" height="540"></canvas><div class="cap">Frame <small id="frameLbl">–</small></div></div>
+          <div class="view"><canvas id="cMap" width="30" height="17"></canvas><div class="cap"><span id="mapLbl">Spatial complexity</span><span class="legend" aria-hidden="true"></span></div></div>
+        </div>
+        <div class="chart" id="chart">
+          <div class="chart-legend"><span><i style="background:var(--accent)"></i>SC</span><span><i style="background:var(--accent-2)"></i>TC</span><span id="chartNote" style="margin-left:auto;color:var(--fg-3)"></span></div>
+          <svg id="chartSvg" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <div class="eyebrow">Get started</div>
+    <h2>Running in under a minute</h2>
+    <p class="sub">EVCA needs Python 3 and PyTorch. For non-YUV inputs, have <code>ffmpeg</code> and <code>ffprobe</code> on your <code>PATH</code>.</p>
+    <div class="steps">
+      <div class="card step"><div class="n">1</div><h3>Clone</h3><pre class="code"><button class="copy">Copy</button>git clone https://github.com/cd-athena/EVCA.git
+cd EVCA</pre></div>
+      <div class="card step"><div class="n">2</div><h3>Install</h3><pre class="code"><button class="copy">Copy</button>pip3 install -r requirements.txt</pre></div>
+      <div class="card step"><div class="n">3</div><h3>Analyze</h3><pre class="code"><button class="copy">Copy</button>python3 main.py -i video.mp4</pre></div>
+    </div>
+    <div class="examples">
+      <div><h4>Raw 10-bit YUV, 4K, block-level CSVs and plots</h4><pre class="code"><button class="copy">Copy</button>python3 main.py -i clip.yuv -r 3840x2160 \
+  -p yuv420p10le -bi 1 -pi 1</pre></div>
+      <div><h4>A whole folder with SI/TI, every 2nd frame</h4><pre class="code"><button class="copy">Copy</button>python3 main.py -d ./videos -m SITI -s 2 \
+  -c ./csv/dataset.csv</pre></div>
+      <div><h4>Integer HEVC-style DCT with 16×16 blocks</h4><pre class="code"><button class="copy">Copy</button>python3 main.py -i clip.mkv -t DCT_B -b 16</pre></div>
+      <div><h4>Output: one row per frame</h4><pre class="code"><span class="c"># csv/test_EVCA_video.csv</span>
+<span class="k">B,SC,TC,TC2,ChromaSC_U,ChromaTC_U,ChromaSC_V,ChromaTC_V</span>
+0.2520,403.47,0.00,0.00,85.44,0.00,5.93,0.00
+0.2520,403.49,273.43,0.00,85.44,85.42,5.97,23.11
+0.2520,403.51,273.83,301.26,85.44,85.42,5.97,23.11</pre></div>
+    </div>
+  </div>
+</section>
+
+<section id="cli">
+  <div class="wrap">
+    <div class="eyebrow">Reference</div>
+    <h2>Command-line options</h2>
+    <p class="sub">Invalid options exit with status 1 and a one-line message, so EVCA is safe to script.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Option</th><th>Description</th><th>Default</th></tr></thead>
+        <tbody>
+          <tr><td><code>-i, --input</code></td><td>Input video: raw <code>.yuv</code> or anything ffmpeg can decode</td><td>test.yuv</td></tr>
+          <tr><td><code>-d, --directory</code></td><td>Folder of videos; each gets its own CSV</td><td>–</td></tr>
+          <tr><td><code>-m, --method</code></td><td><code>EVCA</code>, <code>VCA</code> or <code>SITI</code></td><td>EVCA</td></tr>
+          <tr><td><code>-t, --transform</code></td><td><code>DCT</code>, <code>DWT</code> or <code>DCT_B</code> (integer DCT for 8/16/32 blocks)</td><td>DCT</td></tr>
+          <tr><td><code>-b, --block_size</code></td><td>Block size, a multiple of 4 from 4 to 64</td><td>32</td></tr>
+          <tr><td><code>-r, --resolution</code></td><td>Width×height of raw <code>.yuv</code> input; read from the file otherwise</td><td>1920x1080</td></tr>
+          <tr><td><code>-p, --pix_fmt</code></td><td><code>yuv420</code>, <code>yuv444</code>, <code>yuv420p10le</code>, <code>yuv444p10le</code> for raw input</td><td>yuv420</td></tr>
+          <tr><td><code>-f, --frames</code></td><td>Maximum number of frames, 0 for all</td><td>0</td></tr>
+          <tr><td><code>-s, --sample_rate</code></td><td>Analyse every n-th frame</td><td>1</td></tr>
+          <tr><td><code>-g, --gopsize</code></td><td>Frames processed together on the device</td><td>32</td></tr>
+          <tr><td><code>-fi, --filter</code></td><td>Edge filter for SI/TI</td><td>sobel</td></tr>
+          <tr><td><code>-c, --csv</code></td><td>Output CSV name; method and video name are appended</td><td>./csv/test.csv</td></tr>
+          <tr><td><code>-bi, --block_info</code></td><td>Also write per-block CSVs for B, SC, TC, TC2</td><td>0</td></tr>
+          <tr><td><code>-pi, --plot_info</code></td><td>Save per-frame PNGs of the frame and its maps</td><td>0</td></tr>
+          <tr><td><code>-dp, --dpi</code></td><td>Resolution of the saved plots</td><td>100</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="formats">
+  <div class="wrap">
+    <div class="eyebrow">Inputs</div>
+    <h2>Raw or compressed, 8-bit or 10-bit</h2>
+    <p class="sub">Features are always reported on the 8-bit scale, so results from different bit depths are directly comparable.</p>
+    <div class="formats">
+      <div class="card"><h3 style="margin:0 0 4px">Raw planar YUV</h3><p style="margin:0;color:var(--fg-2);font-size:14.5px">Random access with seeking. Pass the resolution and pixel format.</p><div class="chips"><span class="chip">yuv420</span><span class="chip">yuv444</span><span class="chip">yuv420p10le</span><span class="chip">yuv444p10le</span></div></div>
+      <div class="card"><h3 style="margin:0 0 4px">Anything ffmpeg decodes</h3><p style="margin:0;color:var(--fg-2);font-size:14.5px">Resolution, bit depth and frame count come from the file. Planes are decoded untouched, every frame exactly once, including variable-frame-rate video. Chroma stays on its native grid, semi-planar layouts included.</p><div class="chips"><span class="chip">.mp4</span><span class="chip">.mkv</span><span class="chip">.y4m</span><span class="chip">.mov</span><span class="chip">.webm</span><span class="chip">.ts</span><span class="chip">.hevc</span><span class="chip">.ivf</span><span class="chip">.vvc</span></div><div class="chips"><span class="chip">4:2:0</span><span class="chip">4:2:2</span><span class="chip">4:4:4</span><span class="chip">4:4:0</span><span class="chip">4:1:1</span><span class="chip">nv12</span><span class="chip">p010</span><span class="chip">8/10/12-bit</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="cite">
+  <div class="wrap">
+    <div class="eyebrow">Citation</div>
+    <h2>Using EVCA in your research?</h2>
+    <p class="sub">Please cite the MMSys ’24 paper by Hadi Amirpour, Mohammad Ghasempour, Lingfeng Qu, Wassim Hamidouche and Christian Timmerer.</p>
+<pre class="code" id="bib"><button class="copy">Copy</button>@inproceedings{amirpour_evca_2024,
+  author    = {Amirpour, Hadi and Ghasempour, Mohammad and Qu, Lingfeng and
+               Hamidouche, Wassim and Timmerer, Christian},
+  title     = {{EVCA: Enhanced Video Complexity Analyzer}},
+  year      = {2024},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  booktitle = {Proceedings of the 15th ACM Multimedia Systems Conference},
+  series    = {MMSys '24}
+}</pre>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>EVCA · Christian Doppler Laboratory ATHENA, University of Klagenfurt</span>
+    <span><a href="https://github.com/cd-athena/EVCA">GitHub</a> · <a href="https://github.com/cd-athena/EVCA/wiki/EVCA">Wiki</a> · <a href="https://github.com/cd-athena/EVCA/blob/main/LICENSE">License</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+"use strict";
+/* ---------- theme ---------- */
+const root = document.documentElement;
+try { const t = localStorage.getItem("evca-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+document.getElementById("theme").addEventListener("click", () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("evca-theme", root.dataset.theme); } catch (e) {}
+  drawHero();
+});
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", () => {
+  const pre = b.parentElement, clone = pre.cloneNode(true);
+  clone.querySelector(".copy").remove();
+  const text = clone.textContent.trim();
+  const done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1400); };
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}));
+
+/* ---------- colormap (viridis-like) ---------- */
+const STOPS = [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+function cmap(t) {
+  t = Math.min(1, Math.max(0, t)) * (STOPS.length - 1);
+  const i = Math.min(STOPS.length - 2, Math.floor(t)), f = t - i, a = STOPS[i], b = STOPS[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+}
+
+/* ---------- hero background: a living complexity map ---------- */
+const hero = document.getElementById("heroBg");
+let heroT = 0;
+function drawHero() {
+  const r = hero.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const cell = 26, cols = Math.ceil(r.width / cell), rows = Math.ceil(r.height / cell);
+  hero.width = cols; hero.height = rows;
+  hero.style.imageRendering = "pixelated";
+  const ctx = hero.getContext("2d"), img = ctx.createImageData(cols, rows);
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const v = 0.5 + 0.25 * Math.sin(x * 0.23 + heroT) * Math.cos(y * 0.31 - heroT * 0.7) + 0.25 * Math.sin((x + y) * 0.11 + heroT * 0.4);
+    const c = cmap(v), k = (y * cols + x) * 4, a = dark ? 0.32 : 0.16;
+    img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255 * a * (0.4 + 0.6 * v);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+drawHero(); addEventListener("resize", drawHero);
+if (!reduce) setInterval(() => { heroT += 0.04; drawHero(); }, 80);
+
+/* ---------- EVCA core (32x32 DCT-II, torch_dct norm=None, EVCA weights) ---------- */
+const N = 32;
+const W32 = new Float32Array([0,27,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,27,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,94,94,94,94,94,94,94,94,94,93,93,93,93,93,93,93,93,93,93,93,93,93,93,93,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,93,93,93,93,93,93,93,93,93,93,93,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,94,95,95,95,95,93,93,93,93,93,93,93,93,93,94,94,94,94,94,94,94,94,94,94,94,94,94,94,95,95,95,95,95,95,95,95,96,93,93,93,93,93,93,93,94,94,94,94,94,94,94,94,94,94,94,94,95,95,95,95,95,95,96,96,96,96,96,96,97,93,93,93,93,93,93,94,94,94,94,94,94,94,94,94,94,95,95,95,95,95,95,96,96,96,96,97,97,97,97,98,98,93,93,93,93,93,94,94,94,94,94,94,94,94,94,95,95,95,95,95,96,96,96,96,97,97,97,98,98,98,99,99,99,93,93,93,93,93,94,94,94,94,94,94,94,95,95,95,95,95,96,96,96,97,97,97,98,98,98,99,99,100,100,101,101,93,93,93,93,94,94,94,94,94,94,94,95,95,95,95,96,96,96,97,97,97,98,98,99,99,100,100,101,101,102,102,103,93,93,93,93,94,94,94,94,94,94,95,95,95,95,96,96,96,97,97,98,98,99,99,100,100,101,102,102,103,104,104,105,93,93,93,94,94,94,94,94,94,95,95,95,96,96,96,97,97,98,98,99,99,100,100,101,102,102,103,104,105,106,107,107,93,93,93,94,94,94,94,94,95,95,95,96,96,96,97,97,98,98,99,100,100,101,102,102,103,104,105,106,107,108,109,110,93,93,93,94,94,94,94,94,95,95,95,96,96,97,97,98,99,99,100,101,101,102,103,104,105,106,107,108,109,110,112,113,93,93,93,94,94,94,94,95,95,95,96,96,97,97,98,99,99,100,101,102,103,104,105,106,107,108,109,110,112,113,115,116,93,93,94,94,94,94,94,95,95,96,96,97,97,98,99,99,100,101,102,103,104,105,106,107,109,110,112,113,115,116,118,120,93,93,94,94,94,94,95,95,95,96,96,97,98,99,99,100,101,102,103,104,105,107,108,109,111,113,114,116,118,120,122,124,93,93,94,94,94,94,95,95,96,96,97,98,98,99,100,101,102,103,104,106,107,108,110,112,113,115,117,119,121,123,126,128,93,93,94,94,94,94,95,95,96,97,97,98,99,100,101,102,103,104,106,107,109,110,112,114,116,118,120,122,125,127,130,133,93,93,94,94,94,95,95,96,96,97,98,99,100,101,102,103,104,106,107,109,110,112,114,116,119,121,123,126,129,132,135,138,93,93,94,94,94,95,95,96,97,97,98,99,100,101,103,104,105,107,109,110,112,114,117,119,122,124,127,130,133,136,140,144,93,93,94,94,94,95,95,96,97,98,99,100,101,102,104,105,107,108,110,112,114,117,119,122,125,128,131,134,138,142,146,150,93,93,94,94,94,95,96,96,97,98,99,100,102,103,105,106,108,110,112,114,117,119,122,125,128,131,135,139,143,147,152,157,93,94,94,94,95,95,96,97,98,99,100,101,102,104,106,107,109,112,114,116,119,122,125,128,132,135,140,144,148,153,159,164,93,94,94,94,95,95,96,97,98,99,100,102,103,105,107,109,111,113,116,119,122,125,128,132,136,140,144,149,154,160,166,172,93,94,94,94,95,96,96,97,98,100,101,102,104,106,108,110,113,115,118,121,124,128,131,135,140,145,150,155,161,167,174,181,93,94,94,94,95,96,97,98,99,100,102,103,105,107,109,112,114,117,120,123,127,131,135,140,144,150,155,161,168,175,182,191,93,94,94,94,95,96,97,98,99,101,102,104,106,108,110,113,116,119,122,126,130,134,139,144,149,155,161,168,175,183,192,201,93,94,94,95,95,96,97,98,100,101,103,105,107,109,112,115,118,121,125,129,133,138,143,148,154,161,168,175,184,193,202,213,93,94,94,95,95,96,97,99,100,102,104,106,108,110,113,116,120,123,127,132,136,142,147,153,160,167,175,183,193,203,214,225,93,94,94,95,95,96,98,99,101,102,104,107,109,112,115,118,122,126,130,135,140,146,152,159,166,174,182,192,202,214,226,239,93,94,94,95,96,97,98,99,101,103,105,107,110,113,116,120,124,128,133,138,144,150,157,164,172,181,191,201,213,225,239,255]);
+const A = new Float64Array(N * N); // A[k][n] = 2 cos(pi (2n+1) k / 2N)
+for (let k = 0; k < N; k++) for (let n = 0; n < N; n++) A[k * N + n] = 2 * Math.cos(Math.PI * (2 * n + 1) * k / (2 * N));
+const tmp = new Float64Array(N * N), coef = new Float64Array(N * N);
+function dct2(block) { // coef = A * block * A^T
+  for (let k = 0; k < N; k++) for (let j = 0; j < N; j++) { let s = 0; for (let n = 0; n < N; n++) s += A[k * N + n] * block[n * N + j]; tmp[k * N + j] = s; }
+  for (let k = 0; k < N; k++) for (let l = 0; l < N; l++) { let s = 0; for (let j = 0; j < N; j++) s += tmp[k * N + j] * A[l * N + j]; coef[k * N + l] = s; }
+  return coef;
+}
+/* luma -> per-block B, SC and weighted energy (for TC) */
+function analyze(luma, w, h) {
+  const bx = Math.floor(w / N), by = Math.floor(h / N), nb = bx * by;
+  const B = new Float32Array(nb), SC = new Float32Array(nb), E = new Float32Array(nb * N * N), blk = new Float64Array(N * N);
+  for (let j = 0; j < by; j++) for (let i = 0; i < bx; i++) {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) blk[y * N + x] = luma[(j * N + y) * w + i * N + x];
+    const c = dct2(blk), b = j * bx + i; let s = 0;
+    for (let q = 0; q < N * N; q++) { const e = Math.abs(c[q] * W32[q]); E[b * N * N + q] = e; s += e; }
+    B[b] = c[0] / (w * h); SC[b] = s / (N * N * N * N);
+  }
+  return { bx, by, nb, B, SC, E };
+}
+function temporal(cur, prev) {
+  if (!prev || prev.bx !== cur.bx || prev.by !== cur.by) return null;
+  const TC = new Float32Array(cur.nb);
+  for (let b = 0; b < cur.nb; b++) { let s = 0; const o = b * N * N; for (let q = 0; q < N * N; q++) s += Math.abs(cur.E[o + q] - prev.E[o + q]); TC[b] = s / (N * N * N * N); }
+  return TC;
+}
+const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+
+/* ---------- demo plumbing ---------- */
+const cFrame = document.getElementById("cFrame"), cMap = document.getElementById("cMap");
+const fctx = cFrame.getContext("2d", { willReadFrequently: true });
+const status = document.getElementById("status");
+let state = null, mapMode = "SC", overlay = false;
+
+function toLuma(src, sw, sh) {
+  const scale = Math.min(1, 960 / sw), w = Math.max(N, Math.round(sw * scale)), h = Math.max(N, Math.round(sh * scale));
+  const cw = Math.floor(w / N) * N, ch = Math.floor(h / N) * N;
+  cFrame.width = cw; cFrame.height = ch;
+  fctx.drawImage(src, 0, 0, w, h);
+  const d = fctx.getImageData(0, 0, cw, ch).data, Y = new Float32Array(cw * ch);
+  for (let p = 0, q = 0; q < Y.length; p += 4, q++) Y[q] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+  return { Y, w: cw, h: ch, rgba: fctx.getImageData(0, 0, cw, ch) };
+}
+function render() {
+  if (!state) return;
+  const f = state.frames[state.cur];
+  fctx.putImageData(f.rgba, 0, 0);
+  const a = f.a, vals = mapMode === "B" ? a.B : mapMode === "SC" ? a.SC : f.TC;
+  let lo = Infinity, hi = -Infinity; for (const v of vals || []) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  const rng = hi - lo || 1;
+  if (!vals) {
+    cMap.width = a.bx;
+    cMap.height = a.by;
+  } else if (overlay) {
+    cMap.width = f.w; cMap.height = f.h;
+    const m = cMap.getContext("2d"); m.putImageData(f.rgba, 0, 0);
+    for (let b = 0; b < a.nb; b++) { const c = cmap((vals[b] - lo) / rng); m.fillStyle = `rgba(${c[0]|0},${c[1]|0},${c[2]|0},.55)`; m.fillRect((b % a.bx) * N, Math.floor(b / a.bx) * N, N, N); }
+  } else {
+    cMap.width = a.bx; cMap.height = a.by;
+    const m = cMap.getContext("2d"), img = m.createImageData(a.bx, a.by);
+    for (let b = 0; b < a.nb; b++) { const c = cmap((vals[b] - lo) / rng); img.data.set([c[0], c[1], c[2], 255], b * 4); }
+    m.putImageData(img, 0, 0);
+  }
+  const mapLabel = { B: "Brightness", SC: "Spatial complexity", TC: "Temporal complexity" }[mapMode];
+  const unavailable = state.cur === 0 ? " (needs a previous frame)" : " (frame sizes differ)";
+  document.getElementById("mapLbl").textContent = vals ? mapLabel : mapLabel + unavailable;
+  document.getElementById("frameLbl").textContent = state.frames.length > 1 ? `${state.cur + 1} / ${state.frames.length}` : "1 / 1";
+  document.getElementById("kRes").textContent = `${f.w}×${f.h}`;
+  document.getElementById("kBlk").textContent = `${a.bx}×${a.by}`;
+  document.getElementById("kB").textContent = mean(a.B).toFixed(4);
+  document.getElementById("kSC").textContent = mean(a.SC).toFixed(2);
+  document.getElementById("kTC").textContent = f.TC ? mean(f.TC).toFixed(2) : "–";
+  drawChart();
+}
+function drawChart() {
+  const box = document.getElementById("chart"), svg = document.getElementById("chartSvg");
+  if (!state || state.frames.length < 3) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  const sc = state.frames.map(f => mean(f.a.SC)), tc = state.frames.map(f => f.TC ? mean(f.TC) : 0);
+  const W = 800, H = 220, P = 28, n = sc.length;
+  const max = Math.max(...sc, ...tc) * 1.08 || 1;
+  const x = i => P + (W - 2 * P) * i / (n - 1), y = v => H - P - (H - 2 * P) * v / max;
+  const line = arr => arr.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  svg.innerHTML = `<line class="ax" x1="${P}" y1="${H - P}" x2="${W - P}" y2="${H - P}"/>
+    <line class="ax" x1="${P}" y1="${y(max / 2)}" x2="${W - P}" y2="${y(max / 2)}" stroke-dasharray="3 4"/>
+    <text class="lbl" x="${P}" y="${H - 8}">frame 1</text><text class="lbl" x="${W - P}" y="${H - 8}" text-anchor="end">frame ${n}</text>
+    <text class="lbl" x="${P + 4}" y="${y(max / 2) - 5}">${(max / 2).toFixed(0)}</text>
+    <path d="${line(sc)}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <path d="${line(tc)}" fill="none" stroke="var(--accent-2)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <line x1="${x(state.cur)}" y1="${P}" x2="${x(state.cur)}" y2="${H - P}" stroke="var(--fg-3)" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`;
+  document.getElementById("chartNote").textContent = "click the chart to pick a frame";
+}
+document.getElementById("chartSvg").addEventListener("click", e => {
+  if (!state) return; const r = e.currentTarget.getBoundingClientRect(), n = state.frames.length;
+  state.cur = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left - r.width * 28 / 800) / (r.width * (1 - 56 / 800)) * (n - 1))));
+  render();
+});
+function setFrames(list) {
+  const frames = [];
+  for (const l of list) frames.push({ ...l, a: analyze(l.Y, l.w, l.h) });
+  for (let i = 0; i < frames.length; i++) frames[i].TC = temporal(frames[i].a, i ? frames[i - 1].a : null);
+  state = { frames, cur: frames.length > 1 ? 1 : 0 };
+  if (frames.length === 2 && mapMode !== "TC") { mapMode = "TC"; syncSeg(); }
+  render();
+}
+function syncSeg() { document.querySelectorAll("#mapSel button").forEach(b => b.classList.toggle("on", b.dataset.m === mapMode)); }
+document.getElementById("mapSel").addEventListener("click", e => { if (e.target.dataset.m) { mapMode = e.target.dataset.m; syncSeg(); render(); } });
+document.getElementById("ovSel").addEventListener("click", e => { if (e.target.dataset.o) { overlay = e.target.dataset.o === "1"; document.querySelectorAll("#ovSel button").forEach(b => b.classList.toggle("on", b === e.target)); render(); } });
+
+/* sample: smooth sky, textured ground, sharp text, and an object that moves between frames */
+function sampleFrame(t) {
+  const c = document.createElement("canvas"); c.width = 960; c.height = 544; const g = c.getContext("2d");
+  const sky = g.createLinearGradient(0, 0, 0, 300); sky.addColorStop(0, "#5b8bd9"); sky.addColorStop(1, "#cfe0f5"); g.fillStyle = sky; g.fillRect(0, 0, 960, 300);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = "#4a6b3a"; g.fillRect(0, 300, 960, 244);
+  for (let i = 0; i < 9000; i++) { const v = 60 + rnd() * 120; g.fillStyle = `rgb(${v * .6|0},${v|0},${v * .45|0})`; g.fillRect(rnd() * 480, 300 + rnd() * 244, 2 + rnd() * 3, 2 + rnd() * 3); }
+  for (let y = 300; y < 544; y += 12) { g.fillStyle = y % 24 ? "#7a6a52" : "#9a8a6e"; g.fillRect(480, y, 480, 6); }
+  g.fillStyle = "#1b2238"; g.font = "bold 64px Inter, sans-serif"; g.fillText("EVCA", 620, 160);
+  g.fillStyle = "#f2b33d"; g.beginPath(); g.arc(160 + t * 70, 180, 54, 0, 7); g.fill();
+  g.fillStyle = "#e4572e"; g.fillRect(250 + t * 110, 380, 120, 90);
+  return c;
+}
+document.getElementById("sample").addEventListener("click", () => {
+  const list = []; for (let t = 0; t < 8; t++) { const c = sampleFrame(t); list.push(toLuma(c, c.width, c.height)); }
+  status.textContent = "Sample: smooth sky (low SC), textured grass and stripes (high SC), moving sun and box (TC).";
+  setFrames(list);
+});
+
+/* user files */
+const drop = document.getElementById("drop"), fileIn = document.getElementById("file");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => handle([...e.dataTransfer.files]));
+fileIn.addEventListener("change", () => handle([...fileIn.files]));
+function loadImage(file) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u; }); }
+async function handle(files) {
+  if (!files.length) return;
+  const vid = files.find(f => f.type.startsWith("video/"));
+  try {
+    if (vid) return await handleVideo(vid);
+    const imgs = await Promise.all(files.filter(f => f.type.startsWith("image/")).slice(0, 2).map(loadImage));
+    if (!imgs.length) { status.textContent = "Please choose image or video files."; return; }
+    const list = []; for (const im of imgs) list.push(toLuma(im, im.naturalWidth, im.naturalHeight));
+    if (list.length === 2 && (list[0].w !== list[1].w || list[0].h !== list[1].h)) { status.textContent = "The two frames differ in size, so TC is not computed."; }
+    else status.textContent = list.length === 2 ? "Two frames loaded: TC compares frame 2 with frame 1." : "Add a second frame or a video to see TC.";
+    setFrames(list);
+  } catch (e) { status.textContent = "Could not read that file in this browser."; }
+}
+async function handleVideo(file) {
+  const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(file);
+  await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = rej; });
+  const n = Math.min(40, Math.max(3, Math.floor(v.duration * 10))), list = [];
+  for (let i = 0; i < n; i++) {
+    status.textContent = `Decoding frame ${i + 1} of ${n}…`;
+    await new Promise(res => { v.onseeked = res; v.currentTime = Math.min(v.duration - 0.001, i * Math.min(0.1, v.duration / n)); });
+    list.push(toLuma(v, v.videoWidth, v.videoHeight));
+  }
+  status.textContent = `${n} frames from the browser's decoder, 0.1 s apart (an approximation: the CLI decodes every frame exactly).`;
+  setFrames(list);
+}
+document.getElementById("sample").click();
+})();
+</script>
+</body>
+</html>
