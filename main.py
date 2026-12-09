@@ -80,9 +80,11 @@ def main():
         # Check input file(s) existence.
         input_list, success = check_existence(args)
         if args.method not in ('EVCA', 'VCA', 'SITI'):
-            print('Unsupported method.')
+            sys.exit('Unsupported method. Supported: EVCA, VCA, SITI')
+        elif args.transform not in ('DCT', 'DWT', 'DCT_B'):
+            sys.exit('Unsupported transform. Supported: DCT, DWT, DCT_B')
         elif args.pix_fmt not in PIX_FMTS:
-            print(f'Unsupported pix_fmt. Supported: {", ".join(PIX_FMTS)}')
+            sys.exit(f'Unsupported pix_fmt. Supported: {", ".join(PIX_FMTS)}')
         elif success:
             print("Start to extract features...")
             device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -94,7 +96,7 @@ def main():
             t2 = time.time()
             print(f'Feature extraction completed in {t2 - t1:.2f} seconds.')
         else:
-            print('Input file or directory is not specified, or contains no .yuv files.')
+            sys.exit('Input file or directory is not specified, or contains no .yuv files.')
 
 
 if __name__ == "__main__":
