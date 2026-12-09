@@ -9,6 +9,7 @@ import torch_dct as dct
 from pytorch_wavelets import DWTForward
 
 import libs.dct_butterfly_torch as dct_b
+from libs.chroma import ChromaComplexity
 from libs.feature_extraction import feature_extraction, temporal_feature_extraction
 from libs.frame_to_block import frame_to_block
 from libs.plot_block_info_EVCA import plot_block_info_EVCA
@@ -29,7 +30,8 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         depth = bit_depth(args.pix_fmt)
         scale = 2 ** (depth - 8)  # features are reported on the 8-bit scale for every bit depth
 
-        stream = open_video(args)
+        chroma = ChromaComplexity(depth)
+        stream = open_video(args, chroma=True)
         number_of_frames = stream.num_frames
         nframes = min(args.frames, number_of_frames) if args.frames != 0 else number_of_frames
         steps = min(args.gopsize, nframes)
@@ -42,7 +44,7 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         out_blocks = [[] for _ in range(4)]
 
         for f in range(0, nframes, steps):
-            blocks = frame_to_block(args, stream, f, min(nframes, f + steps), device)
+            blocks = frame_to_block(args, stream, f, min(nframes, f + steps), device, chroma=chroma)
             if args.transform == 'DWT':
                 yl, yh = dwt(blocks.unsqueeze(1).float() / scale)
                 yh = yh[0]
@@ -89,6 +91,7 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
             df = pd.DataFrame({'B': out_frames[0], 'E': out_frames[1], 'h': out_frames[2], 'h2': out_frames[3]})
         elif args.method == 'EVCA':
             df = pd.DataFrame({'B': out_frames[0], 'SC': out_frames[1], 'TC': out_frames[2], 'TC2': out_frames[3]})
+        chroma.add_columns(df)
         directory, file_name = os.path.split(args.csv)
         directory = './' if directory == '' else directory
 

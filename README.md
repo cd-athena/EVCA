@@ -27,6 +27,14 @@ Features are always reported on the 8-bit scale, so results are comparable acros
 Command line options can be found at:
 https://github.com/cd-athena/EVCA/wiki/EVCA
 
+## Chroma complexity
+
+The EVCA, VCA, and SITI per-frame CSVs include four additional columns. `ChromaSC_U` and
+`ChromaSC_V` are the mean absolute differences between horizontally and vertically adjacent
+samples. `ChromaTC_U` and `ChromaTC_V` are the mean absolute changes from the previous
+sampled frame. Each metric uses 8-bit-equivalent sample values and the chroma sampling grid.
+Temporal values start at zero, and input without chroma has zero in all four columns.
+
 ## Citation
 
 If this work is helpful for your research, please consider citing EVCA.

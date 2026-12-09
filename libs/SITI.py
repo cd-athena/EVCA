@@ -5,16 +5,18 @@ import numpy as np
 import pandas as pd
 import torch
 
+from libs.chroma import ChromaComplexity
 from libs.edge_detection import edge_detection
 from libs.plot_info_SITI import plot_info_SITI
 from libs.video_to_frame import video_to_frame
-from libs.yuv import prepare_input
+from libs.yuv import bit_depth, prepare_input
 
 
 def SITI(args, input_list, device):
     for file in input_list:
         prepare_input(args, file)
-        frames = video_to_frame(args, device)
+        chroma = ChromaComplexity(bit_depth(args.pix_fmt))
+        frames = video_to_frame(args, device, chroma=chroma)
         edge_frames = edge_detection(args, frames, device)
 
         batch_size = 64
@@ -55,6 +57,7 @@ def SITI(args, input_list, device):
         TI_2 = np.concatenate((np.zeros(num_frames - len(TI_2)), TI_2))
 
         df = pd.DataFrame({'SI': SI, 'TI': TI, 'TI2': TI_2})
+        chroma.add_columns(df)
         directory, file_name = os.path.split(args.csv)
         directory = './' if directory == '' else directory
         if not os.path.exists(directory):
