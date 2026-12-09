@@ -15,6 +15,8 @@ def video_to_frame(args, device):
         pix_size = 3
 
     nframes = int(Path(args.input).stat().st_size // (width * height * pix_size))
+    if args.frames != 0:
+        nframes = min(args.frames, nframes)
     frms = np.arange(0, nframes, args.sample_rate)
     stream = open(args.input, 'rb')
 
@@ -24,6 +26,7 @@ def video_to_frame(args, device):
         Y = np.fromfile(stream, dtype=np.uint8, count=width * height).reshape(height, width)
         Y = torch.from_numpy(Y[:height // args.block_size * args.block_size, :width // args.block_size * args.block_size]).to(device).float()
         frames.append(Y)
+    stream.close()
     frames = torch.cat(frames, dim=0)
     frames = frames.view(len(np.arange(0, nframes, args.sample_rate)), height // args.block_size * args.block_size,
                          width // args.block_size * args.block_size)

@@ -11,7 +11,7 @@ def feature_extraction(args: argparse.Namespace, DCTs, nframes, device):
     height = int(args.resolution.split('x')[1])
 
     ######## Brightness
-    B_blocks = DCTs.view(nframes, (width // args.block_size) * (height // args.block_size), args.block_size,
+    B_blocks = DCTs.view(len(np.arange(0, nframes, args.sample_rate)), (width // args.block_size) * (height // args.block_size), args.block_size,
                          args.block_size)
     B_blocks = B_blocks[:, :, 0, 0] / (width * height)
 

@@ -14,6 +14,8 @@ from libs.frame_to_block import frame_to_block
 from libs.plot_block_info_EVCA import plot_block_info_EVCA
 from libs.write_block_info import write_block_info
 
+DCT_B_FUNCS = {8: dct_b.dct_8_2d, 16: dct_b.dct_16_2d, 32: dct_b.dct_32_2d}
+
 
 def EVCA(args: argparse.Namespace, input_list, device) -> None:
     width = int(args.resolution.split('x')[0])
@@ -25,11 +27,14 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
     elif args.pix_fmt == 'yuv444':
         pix_size = 3
 
-    steps = args.gopsize
+    if args.transform == 'DCT_B' and args.block_size not in DCT_B_FUNCS:
+        raise ValueError(f'DCT_B transform supports block sizes {sorted(DCT_B_FUNCS)}, got {args.block_size}.')
+    dwt = DWTForward().to(device) if args.transform == 'DWT' else None
+
     for file in input_list:
         number_of_frames = int(Path(file).stat().st_size // (width * height * pix_size))
-        nframes = args.frames if args.frames != 0 else number_of_frames
-        steps = steps if steps <= nframes else nframes
+        nframes = min(args.frames, number_of_frames) if args.frames != 0 else number_of_frames
+        steps = min(args.gopsize, nframes)
         args.input = file
         stream = open(args.input, 'rb')
 
@@ -42,14 +47,13 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         for f in range(0, nframes, steps):
             blocks = frame_to_block(args, stream, f, min(nframes, f + steps), device)
             if args.transform == 'DWT':
-                dwt = DWTForward().to(device)
                 yl, yh = dwt(blocks.unsqueeze(1).float())
                 yh = yh[0]
                 top_row = torch.cat((yl, yh[:, :, 0, :, :]), dim=3)
                 bottom_row = torch.cat((yh[:, :, 1, :, :], yh[:, :, 2, :, :]), dim=3)
                 DTs = torch.cat((top_row, bottom_row), dim=2)
             elif args.transform == 'DCT_B':
-                DTs = dct_b.dct_32_2d(blocks.type(torch.int32))
+                DTs = DCT_B_FUNCS[args.block_size](blocks.type(torch.int32))
             else:
                 DTs = dct.dct_2d(blocks)
 
@@ -63,7 +67,7 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
 
             SC_frame = SC_blocks.sum(dim=[1]) / ((width // args.block_size) * (height // args.block_size))
             TC_frame = TC_blocks.sum(dim=[1]) / ((width // args.block_size) * (height // args.block_size))
-            TC2_frame = TC2_blocks.sum(dim=[1]) / ((width // args.block_size) * (height) // args.block_size)
+            TC2_frame = TC2_blocks.sum(dim=[1]) / ((width // args.block_size) * (height // args.block_size))
 
             B_frame = B_frame.cpu().numpy().ravel()
             SC_frame = SC_frame.cpu().numpy().ravel()
@@ -99,9 +103,8 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
         df.to_csv(f'{directory}/{file_name[:-4]}_{args.method}_{Path(file).name[:-4]}.csv', index=False)
         if args.block_info == 0 and args.plot_info == 1:
             args.block_info = 1
-            print("To plot features we set -bp 1.")
+            print("To plot features we set -bi 1.")
 
-        number_of_frames = int(Path(file).stat().st_size // (width * height * pix_size))
         if args.block_info:
             write_block_info(args, out_blocks[0], out_blocks[1], out_blocks[2], out_blocks[3], number_of_frames)
         if args.plot_info:

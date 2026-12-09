@@ -12,13 +12,10 @@ def check_existence(input_args):
     files_list = []
     if input_args.dir:
         files_list = [file for file in glob.glob('{}/*.yuv'.format(input_args.dir))]
-    elif input_args.input:
-        if Path(input_args.input).is_file():
-            files_list = [input_args.input]
-    else:
-        return files_list, False
+    elif input_args.input and Path(input_args.input).is_file():
+        files_list = [input_args.input]
 
-    return files_list, True
+    return files_list, len(files_list) > 0
 
 
 def print_custom_help():
@@ -47,7 +44,7 @@ def print_custom_help():
 def get_parser_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(add_help=False, )
     parser.add_argument('-i', '--input', type=str, default='test.yuv')
-    parser.add_argument('-d', '--dir', type=str)
+    parser.add_argument('-d', '--dir', '--directory', dest='dir', type=str)
     parser.add_argument('-m', '--method', type=str, default='EVCA')
     parser.add_argument('-t', '--transform', type=str, default='DCT')
     parser.add_argument('-r', '--resolution', type=str, default='1920x1080')
@@ -81,22 +78,20 @@ def main():
 
         # Check input file(s) existence.
         input_list, success = check_existence(args)
-        if success:
+        if args.method not in ('EVCA', 'VCA', 'SITI'):
+            print('Unsupported method.')
+        elif success:
             print("Start to extract features...")
             device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
             t1 = time.time()
-            if args.method == 'EVCA':
+            if args.method in ('EVCA', 'VCA'):
                 EVCA(args, input_list, device)
-            elif args.method == 'VCA':
-                EVCA(args, input_list, device)
-            elif args.method == 'SITI':
-                SITI(args, input_list, device)
             else:
-                print('Unsupported method.')
+                SITI(args, input_list, device)
             t2 = time.time()
             print(f'Feature extraction completed in {t2 - t1:.2f} seconds.')
         else:
-            print('Input file or directory is not specified.')
+            print('Input file or directory is not specified, or contains no .yuv files.')
 
 
 if __name__ == "__main__":

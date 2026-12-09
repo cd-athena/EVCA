@@ -1532,7 +1532,7 @@ def weight_dct(args, device):
             168, 172, 177, 181, 186, 191, 196, 201, 207, 213, 219, 225, 232, 239, 247, 255, ]
 
     else:
-        assert (f'block size {args.block_size} is not supported.')
+        raise ValueError(f'block size {args.block_size} is not supported.')
     weight_dct = torch.tensor(weight_dct).view(args.block_size, args.block_size)
     weight_dct = weight_dct.to(device)
     return weight_dct
