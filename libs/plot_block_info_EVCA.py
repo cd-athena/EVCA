@@ -4,14 +4,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from libs.yuv import read_luma
+from libs.yuv import open_video
 
 
 def plot_block_info_EVCA(args, number_of_frames):
     if not os.path.exists('png/'):
         os.makedirs('png/', exist_ok=True)
 
-    stream = open(args.input, 'rb')
+    stream = open_video(args)
     width = int(args.resolution.split('x')[0])
     height = int(args.resolution.split('x')[1])
     n_frames = min(args.frames, number_of_frames) if args.frames != 0 else number_of_frames
@@ -21,7 +21,7 @@ def plot_block_info_EVCA(args, number_of_frames):
     for idx, frame in enumerate(frames):
         fig, axes = plt.subplots(1, 4, figsize=(12, 5))
 
-        Y = read_luma(stream, frame, width, height, args.pix_fmt)
+        Y = stream.read_luma(frame)
         image1 = Y
 
         df = pd.read_csv(f'{args.csv[:-4]}_B_blocks.csv')

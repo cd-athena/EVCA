@@ -13,29 +13,27 @@ from libs.feature_extraction import feature_extraction, temporal_feature_extract
 from libs.frame_to_block import frame_to_block
 from libs.plot_block_info_EVCA import plot_block_info_EVCA
 from libs.write_block_info import write_block_info
-from libs.yuv import bit_depth, count_frames
+from libs.yuv import bit_depth, open_video, prepare_input
 
 DCT_B_FUNCS = {8: dct_b.dct_8_2d, 16: dct_b.dct_16_2d, 32: dct_b.dct_32_2d}
 
 
 def EVCA(args: argparse.Namespace, input_list, device) -> None:
-    width = int(args.resolution.split('x')[0])
-    height = int(args.resolution.split('x')[1])
-
-    depth = bit_depth(args.pix_fmt)
-    scale = 2 ** (depth - 8)  # features are reported on the 8-bit scale for every bit depth
-
     if args.transform == 'DCT_B' and args.block_size not in DCT_B_FUNCS:
         raise ValueError(f'DCT_B transform supports block sizes {sorted(DCT_B_FUNCS)}, got {args.block_size}.')
     dwt = DWTForward().to(device) if args.transform == 'DWT' else None
 
     for file in input_list:
-        number_of_frames = count_frames(file, width, height, args.pix_fmt)
+        prepare_input(args, file)
+        width, height = (int(v) for v in args.resolution.split('x'))
+        depth = bit_depth(args.pix_fmt)
+        scale = 2 ** (depth - 8)  # features are reported on the 8-bit scale for every bit depth
+
+        stream = open_video(args)
+        number_of_frames = stream.num_frames
         nframes = min(args.frames, number_of_frames) if args.frames != 0 else number_of_frames
         steps = min(args.gopsize, nframes)
         steps = -(-steps // args.sample_rate) * args.sample_rate
-        args.input = file
-        stream = open(args.input, 'rb')
 
         last_energy = torch.tensor([], device=device)
         last_SC = torch.tensor([], device=device)
@@ -96,7 +94,7 @@ def EVCA(args: argparse.Namespace, input_list, device) -> None:
 
         if not os.path.exists(directory):
             os.makedirs(directory, exist_ok=True)
-        df.to_csv(f'{directory}/{file_name[:-4]}_{args.method}_{Path(file).name[:-4]}.csv', index=False)
+        df.to_csv(f'{directory}/{file_name[:-4]}_{args.method}_{Path(file).stem}.csv', index=False)
         if args.block_info == 0 and args.plot_info == 1:
             args.block_info = 1
             print("To plot features we set -bi 1.")

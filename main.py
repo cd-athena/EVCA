@@ -1,6 +1,5 @@
 print("Importing libraries...")
 import argparse
-import glob
 import sys
 import time
 from pathlib import Path
@@ -11,7 +10,8 @@ print("Libraries imported successfully.\n\n")
 def check_existence(input_args):
     files_list = []
     if input_args.dir:
-        files_list = [file for file in glob.glob('{}/*.yuv'.format(input_args.dir))]
+        from libs.yuv import VIDEO_EXTENSIONS
+        files_list = sorted(str(p) for p in Path(input_args.dir).glob('*') if p.suffix.lower() in VIDEO_EXTENSIONS)
     elif input_args.input and Path(input_args.input).is_file():
         files_list = [input_args.input]
 
@@ -26,14 +26,14 @@ def print_custom_help():
     print("-m /--method              Feature extraction method. Default is EVCA. [VCA, EVCA, SITI] ")
     print("-t /--transform           Discrete transform method. Default is DCT. [DCT, DWT, DCT_B] ")
     print("-fi/--filter              Edge detection filter. Default is sobel filter. [sobel, canny] ")
-    print("-i /--input               Raw YUV input file name.")
-    print("-d /--directory           Directory to multiple yuv files.")
-    print("-r /--resolution          Set the resolution [w]x[h]. Default is 1920x1080.")
+    print("-i /--input               Input video: raw .yuv, or any format ffmpeg can decode (mp4, mkv, y4m, ...).")
+    print("-d /--directory           Directory of input videos (.yuv and common container/bitstream formats).")
+    print("-r /--resolution          Resolution [w]x[h] of raw .yuv input. Default is 1920x1080. Read from the file otherwise.")
     print("-b /--block_size          Set the block size. Default is 32 and must be a multiple of 4.")
     print("-f /--frames              Maximum number of frames for features extraction. 0 for all frames.")
     print("-g /--gopsize             The number of frames that is processed simultaneously. "
           "Default is 32 and should be greater equal 2.")
-    print("-p /--pix_fmt             yuv format. Default is yuv420. [yuv420, yuv444, yuv420p10le, yuv444p10le] ")
+    print("-p /--pix_fmt             Format of raw .yuv input. Default is yuv420. [yuv420, yuv444, yuv420p10le, yuv444p10le] ")
     print("-s /--sample_rate         Frame subsampling. Default is 1 ")
     print("-c /--csv                 Name of csv to write features. Default is ./csv/test.csv")
     print("-bi/--block_info          Write block level features into a csv. Default is disabled")
@@ -73,7 +73,7 @@ def main():
         import torch
         from libs.EVCA import EVCA
         from libs.SITI import SITI
-        from libs.yuv import PIX_FMTS
+        from libs.yuv import PIX_FMTS, InputError
         # Your main script logic goes here
         print("EVCA: Enhanced Video Complexity Analyzer v1.0.")
 
@@ -89,14 +89,17 @@ def main():
             print("Start to extract features...")
             device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
             t1 = time.time()
-            if args.method in ('EVCA', 'VCA'):
-                EVCA(args, input_list, device)
-            else:
-                SITI(args, input_list, device)
+            try:
+                if args.method in ('EVCA', 'VCA'):
+                    EVCA(args, input_list, device)
+                else:
+                    SITI(args, input_list, device)
+            except InputError as e:
+                sys.exit(f'Error: {e}')
             t2 = time.time()
             print(f'Feature extraction completed in {t2 - t1:.2f} seconds.')
         else:
-            sys.exit('Input file or directory is not specified, or contains no .yuv files.')
+            sys.exit('Input file or directory is not specified, or contains no video files.')
 
 
 if __name__ == "__main__":

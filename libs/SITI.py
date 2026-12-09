@@ -8,11 +8,12 @@ import torch
 from libs.edge_detection import edge_detection
 from libs.plot_info_SITI import plot_info_SITI
 from libs.video_to_frame import video_to_frame
+from libs.yuv import prepare_input
 
 
 def SITI(args, input_list, device):
     for file in input_list:
-        args.input = file
+        prepare_input(args, file)
         frames = video_to_frame(args, device)
         edge_frames = edge_detection(args, frames, device)
 
@@ -58,7 +59,7 @@ def SITI(args, input_list, device):
         directory = './' if directory == '' else directory
         if not os.path.exists(directory):
             os.makedirs(directory, exist_ok=True)
-        df.to_csv(f'{directory}/{file_name[:-4]}_SITI_{Path(file).name[:-4]}.csv', index=False)
+        df.to_csv(f'{directory}/{file_name[:-4]}_SITI_{Path(file).stem}.csv', index=False)
         if args.block_info:
             print('block information is not available for SITI method.')
         if args.plot_info:

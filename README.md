@@ -14,6 +14,14 @@ You may install dependencies using the following command:
 pip3 install -r requirements.txt
 ```
 
+## Input Formats
+
+- Raw planar `.yuv` (8-bit `yuv420`/`yuv444`, 10-bit `yuv420p10le`/`yuv444p10le`): pass `-r` and `-p`.
+- Any video ffmpeg can decode (`.mp4`, `.mkv`, `.y4m`, `.mov`, `.webm`, raw bitstreams, ...): resolution,
+  bit depth and frame count are read from the file. Requires `ffmpeg` and `ffprobe` on `PATH`.
+
+Features are always reported on the 8-bit scale, so results are comparable across bit depths.
+
 ## Command Line Options
 
 Command line options can be found at:
