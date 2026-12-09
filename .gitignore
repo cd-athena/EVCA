@@ -1,3 +1,4 @@
-libs/__pycache__/*.DS_Store
+libs/__pycache__/*
+.DS_Store
 csv/
 png/
