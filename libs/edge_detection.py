@@ -45,6 +45,8 @@ def edge_detection(args: argparse.Namespace, frames, device) -> torch.Tensor:
             [0.07511361, 0.1238414, 0.07511361]
         ]
         gaussian_2D = torch.tensor(matrix_data, dtype=torch.float32)
-        print(gaussian_2D)
+        raise NotImplementedError('canny filter is not implemented yet; use sobel.')
+    else:
+        raise ValueError(f'Unsupported filter: {args.filter}')
 
     return edges

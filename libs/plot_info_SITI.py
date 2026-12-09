@@ -11,12 +11,12 @@ def plot_info_SITI(args, frames, SI, TI, TI_2):
         fig, axes = plt.subplots(1, 4, figsize=(12, 5))
         image1 = frames[frame].cpu()
         axes[0].imshow(image1, cmap='gray')
-        axes[0].set_title(f'Orginal Frame')
+        axes[0].set_title('Original Frame')
         axes[0].axis('off')  # Turn off axis
 
         image2 = SI[frame].cpu()
         axes[1].imshow(image2, cmap='gray')
-        axes[1].set_title('Spatial Compelxity (SI)')
+        axes[1].set_title('Spatial Complexity (SI)')
         axes[1].axis('off')  # Turn off axis
 
         if frame == 0:

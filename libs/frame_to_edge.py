@@ -15,14 +15,15 @@ def frame_to_edge(args: argparse.Namespace, device) -> torch.Tensor:
 
     for frame in frms:
         if args.pix_fmt == 'yuv420':
-            stream.seek(frame * width * height * 3 // 2)
+            stream.seek(int(frame) * width * height * 3 // 2)
         elif args.pix_fmt == 'yuv444':
-            stream.seek(frame * width * height * 3)
+            stream.seek(int(frame) * width * height * 3)
         Y = np.fromfile(stream, dtype=np.uint8, count=width * height).reshape(height, width)
-        Y = torch.from_numpy(Y[:height // args.block_size * args.block_size, :]).to(device).float()
+        Y = torch.from_numpy(Y[:height // args.block_size * args.block_size, :width // args.block_size * args.block_size]).to(device).float()
         frames.append(Y)
     frames = torch.cat(frames, dim=0)
     frames = frames.view(len(np.arange(0, args.frames, args.sample_rate)), height // args.block_size * args.block_size,
                          width // args.block_size * args.block_size)
-    edge_frames = edge_detection(frames, device)
+    stream.close()
+    edge_frames = edge_detection(args, frames, device)
     return edge_frames

@@ -8,7 +8,7 @@ def write_block_info(args, B_blocks, SC_blocks, TC_blocks, TC2_blocks, number_of
     directory, file_name = os.path.split(args.csv)
     directory = './' if directory == '' else directory
 
-    n_frames = args.frames if args.frames != 0 else number_of_frames
+    n_frames = min(args.frames, number_of_frames) if args.frames != 0 else number_of_frames
     B_blocks = torch.cat(B_blocks, dim=0)
     B_blocks = B_blocks.view(len(np.arange(0, n_frames, args.sample_rate)), -1)
     B_blocks = B_blocks.cpu().numpy()
@@ -57,6 +57,6 @@ def write_block_info(args, B_blocks, SC_blocks, TC_blocks, TC2_blocks, number_of
         if i < 2:
             df_TC2_blocks[f'frame_{i:03d}'] = np.zeros(TC2_blocks.shape[1])
         else:
-            df_TC2_blocks[f'frame_{i:03d}'] = TC_blocks[i - 2, :]
+            df_TC2_blocks[f'frame_{i:03d}'] = TC2_blocks[i - 2, :]
 
     df_TC2_blocks.to_csv(f'{directory}/{file_name[:-4]}_TC2_blocks.csv', index=False)
